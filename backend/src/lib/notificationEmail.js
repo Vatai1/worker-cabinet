@@ -5,7 +5,7 @@ import { getNotificationUrl } from '../config/notificationTarget.js'
 let transporter = null
 
 export function isMailConfigured() {
-  return !!process.env.MAIL_HOST && !!process.env.MAIL_USER
+  return !!process.env.MAIL_HOST
 }
 
 function getTransporter() {
@@ -15,7 +15,10 @@ function getTransporter() {
       host: process.env.MAIL_HOST,
       port,
       secure: process.env.MAIL_SECURE ? process.env.MAIL_SECURE === 'true' : port === 465,
-      auth: { user: process.env.MAIL_USER, pass: process.env.MAIL_PASSWORD },
+      ...(process.env.MAIL_USER
+        ? { auth: { user: process.env.MAIL_USER, pass: process.env.MAIL_PASSWORD } }
+        : {}),
+      ignoreTLS: process.env.MAIL_IGNORE_TLS === 'true',
       pool: true,
       maxConnections: 2,
     })

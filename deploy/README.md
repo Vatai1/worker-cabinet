@@ -36,7 +36,7 @@ cp .env.backend.example .env
 nano .env
 ```
 
-Обязательно заполнить: `DB_PASSWORD`, `JWT_SECRET`, `S3_SECRET_KEY`, `ONLYOFFICE_JWT_SECRET`, `MAIL_HOST`, `MAIL_USER`, `MAIL_PASSWORD`
+Обязательно заполнить: `DB_PASSWORD`, `JWT_SECRET`, `S3_SECRET_KEY`, `ONLYOFFICE_JWT_SECRET`, `MAIL_HOST`, `MAIL_FROM` (для SMTP с авторизацией также `MAIL_USER`, `MAIL_PASSWORD`)
 
 ### 4. Сборка образов
 
@@ -178,7 +178,8 @@ nano .env
 | `JWT_SECRET`             | секрет подписи JWT                            |
 | `S3_SECRET_KEY`          | секретный ключ MinIO                           |
 | `ONLYOFFICE_JWT_SECRET` | секрет OnlyOffice JWT                           |
-| `MAIL_HOST`/`MAIL_USER`/`MAIL_PASSWORD` | SMTP для писем (Яндекс 360: smtp.yandex.ru, 465, пароль приложения) |
+| `MAIL_HOST`/`MAIL_USER`/`MAIL_PASSWORD` | SMTP для писем. Для анонимного релея логин и пароль оставляются пустыми |
+| `MAIL_IGNORE_TLS` | `false` по умолчанию; `true` отключает STARTTLS для внутреннего SMTP-релея |
 | `NOTIFICATION_SECRET`   | секрет уведомлений                             |
 
 Keycloak (если используется):
@@ -332,3 +333,19 @@ npm run docker:build
 - Hermes Agent и SearXNG — биндятся на `127.0.0.1`
 - OnlyOffice — за reverse proxy, JWT включён
 - Для production: добавить HTTPS (certbot/letsencrypt) на APP сервере перед nginx (либо добавить certbot контейнер в `docker-compose.app.yml`)
+
+### Внутренний SMTP-релей без авторизации
+
+Для релея `10.10.1.50:25` (`mail.admsakhalin.com`) используйте:
+
+```dotenv
+MAIL_HOST=10.10.1.50
+MAIL_PORT=25
+MAIL_SECURE=false
+MAIL_IGNORE_TLS=true
+MAIL_USER=
+MAIL_PASSWORD=
+MAIL_FROM=worker-cabinet@admsakhalin.com
+```
+
+В `MAIL_FROM` укажите разрешённый релеем адрес отправителя. Письма включаются при заполненном `MAIL_HOST`. При пустом `MAIL_USER` приложение не выполняет AUTH. `MAIL_IGNORE_TLS=true` отключает STARTTLS; соединение с релеем передаёт письма без шифрования. Для обычных SMTP-серверов оставьте `MAIL_IGNORE_TLS=false`. После изменения env пересоздайте контейнеры API и воркера уведомлений.

@@ -29,7 +29,7 @@ async function tick() {
 
 const stopListening = listen(NOTIFICATION_CHANNEL, () => tick(), 'WORKER')
 const timer = setInterval(tick, POLL_MS)
-console.log(`[WORKER] notification delivery started (poll ${POLL_MS} ms, email ${isMailConfigured() ? 'on' : 'off — MAIL_HOST/MAIL_USER not set'})`)
+console.log(`[WORKER] notification delivery started (poll ${POLL_MS} ms, email ${isMailConfigured() ? 'on' : 'off — MAIL_HOST not set'})`)
 tick()
 
 for (const signal of ['SIGTERM', 'SIGINT']) {
