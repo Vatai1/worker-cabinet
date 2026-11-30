@@ -16,20 +16,20 @@ export async function syncCatalog(store, file, repositories) {
   return syncReleases(store, values, repositories)
 }
 
-export async function syncReleases(store, values, repositories) {
+export async function syncReleases(store, values, repositories, { replace = true } = {}) {
   const releases = values.map(value => validateRelease(value, repositories))
   if (new Set(releases.map(release => release.version)).size !== releases.length) throw new Error('Повтор версии в каталоге')
   await store.db.query('BEGIN')
   try {
-    await store.db.query('UPDATE deployment_releases SET available = false')
+    if (replace) await store.db.query('UPDATE deployment_releases SET available = false')
     for (const release of releases) {
       const existing = (await store.db.query('SELECT manifest FROM deployment_releases WHERE version = $1', [release.version])).rows[0]
-      if (existing && (existing.manifest.commit !== release.commit || ['frontend', 'backend'].some(key => existing.manifest[key].split('@')[1] !== release[key].split('@')[1]))) throw new Error('Опубликованный релиз нельзя перезаписывать')
+      if (existing && (existing.manifest.commit !== release.commit || ['frontend', 'backend'].some(key => existing.manifest[key].split('@')[1] !== release[key].split('@')[1]))) throw Object.assign(new Error('Опубликованный релиз нельзя перезаписывать'), { code: 'RELEASE_CONFLICT', version: release.version })
       await store.db.query(`INSERT INTO deployment_releases (version, manifest) VALUES ($1, $2)
         ON CONFLICT (version) DO UPDATE SET available = true, manifest = EXCLUDED.manifest`, [release.version, release])
     }
-    await store.db.query('COMMIT')
     await store.db.query('UPDATE deployment_state SET catalog_error = NULL, catalog_checked_at = NOW() WHERE id = 1')
+    await store.db.query('COMMIT')
   } catch (error) { await store.db.query('ROLLBACK'); throw error }
 }
 
@@ -114,13 +114,20 @@ export async function startAgent() {
     await client.query("UPDATE deployment_jobs SET resolution_requested = false WHERE status = 'recovery_required'")
     while (!signal.aborted) {
       const state = await store.state()
-      if (Date.now() >= nextScan || (state.catalog_refresh_requested && Date.now() - lastScan >= 30000)) {
-        lastScan = Date.now()
+      const now = Date.now()
+      if (now >= registry.retryAt && (now >= nextScan || (state.catalog_refresh_requested && now - lastScan >= 30000))) {
+        lastScan = now
         await client.query('UPDATE deployment_state SET catalog_refresh_requested = false, catalog_source = $1 WHERE id = 1', [registry.base.href])
         try {
-          await syncReleases(store, await registry.discover(repositories), repositories)
-        } catch {
-          await client.query("UPDATE deployment_state SET catalog_error = 'Не удалось проверить версии в Docker Registry. Проверьте адрес Nexus, доступ, сертификаты и неизменяемость опубликованных версий' WHERE id = 1")
+          const release = await registry.readRelease(repositories)
+          if (release) await syncReleases(store, [release], repositories, { replace: false })
+        } catch (error) {
+          let message = 'Не удалось прочитать индекс релиза. Проверьте адрес Docker Registry, доступ и сертификаты.'
+          if (error.status === 429) message = 'Docker Registry ограничил запросы. Проверка возобновится после паузы.'
+          if (error.status === 404) message = 'Индекс release-current не найден. Проверьте публикацию индекса и адрес зеркала.'
+          if (error.status === 401 || error.status === 403) message = 'Docker Registry отказал в доступе к индексу релиза.'
+          if (error.code === 'RELEASE_CONFLICT') message = `Контрольные суммы или коммит версии ${error.version} не совпадают с сохранёнными.`
+          await client.query('UPDATE deployment_state SET catalog_error = $1 WHERE id = 1', [message])
         }
         nextScan = lastScan + interval * 1000
       }

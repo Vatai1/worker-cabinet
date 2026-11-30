@@ -8,7 +8,7 @@ import express from 'express'
 import { createDeploymentRouter } from '../routes/deployment.js'
 import { migrateDeployment } from '../db/migrate.js'
 import { DeploymentStore, DEPLOY_LOCK } from '../deployment/store.js'
-import { syncCatalog } from '../deployment/agent.js'
+import { syncCatalog, syncReleases } from '../deployment/agent.js'
 
 const connectionString = process.env.DEPLOY_TEST_DATABASE_URL
 const enabled = !!connectionString
@@ -158,4 +158,13 @@ it('сортирует версии численно и допускает пе�
     await syncCatalog(new DeploymentStore(client), file, { frontend: 'nexus.example/example/frontend', backend: 'nexus.example/example/backend' })
     assert.equal((await request('GET')).data.releases[0].frontend, moved.frontend)
   } finally { client.release(); await rm(root, { recursive: true, force: true }) }
+})
+
+it('добавляет версию из единого индекса и сохраняет ранее найденные релизы', { skip: !enabled }, async () => {
+  const client = await database.connect()
+  const repositories = { frontend: 'example/frontend', backend: 'example/backend' }
+  try {
+    await syncReleases(new DeploymentStore(client), [{ ...release, version: '1.2.10' }], repositories, { replace: false })
+    assert.deepEqual((await request('GET')).data.releases.map(item => item.version), ['1.2.10', release.version])
+  } finally { client.release() }
 })

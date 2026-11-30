@@ -454,7 +454,7 @@ step_tag_latest() {
 }
 
 step_release_manifest() {
-    node "${BUILD_DIR}/deploy/agent/publish-release.mjs" "$VERSION" "$COMMIT" "$FRONTEND_IMAGE" "$BACKEND_IMAGE" "${SCRIPT_DIR}/release-artifacts/${VERSION}.json"
+    node "${BUILD_DIR}/deploy/agent/publish-release.mjs" "$VERSION" "$COMMIT" "$FRONTEND_IMAGE" "$BACKEND_IMAGE" "${SCRIPT_DIR}/release-artifacts/${VERSION}.json" "$PLATFORM"
 }
 
 main() {
@@ -496,8 +496,8 @@ main() {
     echo ""
     echo "=== Сборка бэкенда (${PLATFORM}) ==="
     run_step "Образ бэкенда ${VERSION}" step_build_backend
-    run_step "Манифест релиза с digest обоих образов" step_release_manifest
     run_step "Тег latest для всех образов" step_tag_latest
+    run_step "Индекс релиза с digest обоих образов" step_release_manifest
 
     print_summary
     echo ""

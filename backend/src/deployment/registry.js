@@ -3,7 +3,9 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { validateRelease } from './validation.js'
 
-const ACCEPT = ['application/vnd.oci.image.index.v1+json', 'application/vnd.docker.distribution.manifest.list.v2+json', 'application/vnd.oci.image.manifest.v1+json', 'application/vnd.docker.distribution.manifest.v2+json'].join(', ')
+const OCI_INDEX = 'application/vnd.oci.image.index.v1+json'
+export const RELEASE_TAG = 'release-current'
+export const RELEASE_ANNOTATION = 'org.worker-cabinet.release'
 const DIGEST = /^sha256:[a-f0-9]{64}$/
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 
@@ -29,7 +31,7 @@ export function compareVersions(a, b) {
 }
 
 export function repositoryPath(repository) {
-  if (!/^[a-z0-9][a-z0-9./:_-]+$/.test(repository) || repository.includes('@') || repository.includes('..')) throw new Error('Некорректный репозиторий образов')
+  if (typeof repository !== 'string' || !/^[a-z0-9][a-z0-9./:_-]+$/.test(repository) || repository.includes('@') || repository.includes('..')) throw new Error('Некорректный репозиторий образов')
   const parts = repository.split('/')
   if (parts.length > 1 && (parts[0].includes('.') || parts[0].includes(':') || parts[0] === 'localhost')) parts.shift()
   if (parts.some(part => !/^[a-z0-9][a-z0-9._-]*$/.test(part))) throw new Error('Некорректный путь репозитория')
@@ -47,7 +49,7 @@ export function registryOrigin(repository) {
   return server === 'docker.io' ? 'https://registry-1.docker.io' : `https://${server}`
 }
 
-async function bytes(response, limit = 4194304) {
+async function bytes(response, limit = 65536) {
   const chunks = []
   let size = 0
   for await (const chunk of response.body) {
@@ -64,137 +66,93 @@ function checkedJson(data, digest) {
 }
 
 export class RegistryClient {
-  constructor({ url, username = '', password = '', allowHttp = false, authOrigins = [], platform = 'linux/amd64', fetchImpl = fetch, signal, limit = 30 }) {
+  constructor({ url, username = '', password = '', allowHttp = false, authOrigins = [], platform = 'linux/amd64', fetchImpl = fetch, signal }) {
     this.base = new URL(url.endsWith('/') ? url : `${url}/`)
     if (!['https:', 'http:'].includes(this.base.protocol) || (this.base.protocol === 'http:' && !allowHttp) || this.base.username || this.base.password || this.base.search || this.base.hash) throw new Error('Некорректный адрес Docker Registry; для HTTP требуется явное разрешение')
-    if (!/^linux\/(amd64|arm64)$/.test(platform) || !Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error('Некорректные параметры поиска версий')
+    if (!/^linux\/(amd64|arm64)$/.test(platform)) throw new Error('Некорректная платформа для поиска версий')
     this.basic = username ? `Basic ${Buffer.from(`${username}:${password}`).toString('base64')}` : undefined
     this.authOrigins = new Set([this.base.origin, ...authOrigins])
     if (this.base.hostname === 'registry-1.docker.io') this.authOrigins.add('https://auth.docker.io')
     this.platform = platform
     this.fetch = fetchImpl
     this.signal = signal
-    this.limit = limit
-    this.tokens = new Map()
-    this.configs = new Map()
+    this.token = null
+    this.pendingAuth = null
+    this.retryAt = 0
   }
 
-  endpoint(repository, suffix) { return new URL(`v2/${repositoryPath(repository)}/${suffix}`, this.base) }
-
-  async fetchUrl(url, headers = {}, blob = false) {
-    let current = new URL(url)
-    for (let redirects = 0; redirects <= 5; redirects++) {
-      if (current.username || current.password || !['https:', 'http:'].includes(current.protocol) || (current.protocol === 'http:' && this.base.protocol !== 'http:')) throw new Error('Небезопасное перенаправление реестра')
-      const response = await this.fetch(current, { headers, redirect: 'manual', signal: this.signal ? AbortSignal.any([this.signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000) })
-      if (![301, 302, 303, 307, 308].includes(response.status)) return response
-      const next = new URL(response.headers.get('location'), current)
-      await response.body?.cancel()
-      if (!blob && next.origin !== current.origin) throw new Error('Реестр перенаправляет запрос на другой сервер')
-      if (next.origin !== current.origin) headers = { Accept: headers.Accept || 'application/octet-stream' }
-      current = next
+  async request(url, headers) {
+    const timeout = AbortSignal.timeout(15000)
+    const signal = this.signal ? AbortSignal.any([this.signal, timeout]) : timeout
+    const response = await this.fetch(url, { headers, redirect: 'manual', signal })
+    if (response.ok || response.status === 401) return response
+    const status = response.status
+    if (status === 429) {
+      const header = response.headers.get('retry-after')
+      const now = Date.now()
+      const retryAt = /^\d+$/.test(header || '') ? now + Number(header) * 1000 : Date.parse(header)
+      this.retryAt = Number.isFinite(retryAt) && retryAt > now ? retryAt : now + 300000
     }
-    throw new Error('Слишком много перенаправлений реестра')
+    await response.body?.cancel()
+    throw Object.assign(new Error('Docker Registry недоступен или отказал в запросе'), { status })
   }
 
-  async request(url, repository, blob = false) {
-    const scope = `repository:${repositoryPath(repository)}:pull`
-    const token = this.tokens.get(scope)
-    const headers = { Accept: ACCEPT, ...(token ? { Authorization: `Bearer ${token}` } : this.basic ? { Authorization: this.basic } : {}) }
-    let response = await this.fetchUrl(url, headers, blob)
+  readChallenge(header, repository) {
+    if (!/^Bearer\s/i.test(header)) throw Object.assign(new Error('Не удалось авторизоваться в Docker Registry'), { status: 401 })
+    const fields = Object.fromEntries([...header.matchAll(/([a-z_]+)="([^"]*)"/gi)].map(match => [match[1].toLowerCase(), match[2]]))
+    const realm = new URL(fields.realm)
+    if (!this.authOrigins.has(realm.origin) || (realm.protocol !== 'https:' && realm.origin !== this.base.origin) || realm.username || realm.password) throw new Error('Сервер авторизации реестра не разрешён')
+    realm.searchParams.set('scope', `repository:${repository}:pull`)
+    if (fields.service) realm.searchParams.set('service', fields.service)
+    return realm
+  }
+
+  async refreshToken() {
+    const response = await this.request(this.pendingAuth, this.basic ? { Authorization: this.basic } : {})
+    if (!response.ok) {
+      await response.body?.cancel()
+      throw Object.assign(new Error('Ошибка авторизации в Docker Registry'), { status: response.status })
+    }
+    const result = checkedJson(await bytes(response))
+    const token = result.token || result.access_token
+    if (typeof token !== 'string' || !token || token.length > 32768) throw new Error('Реестр не вернул токен доступа')
+    this.token = token
+    this.pendingAuth = null
+  }
+
+  async readRelease(repositories) {
+    if (Date.now() < this.retryAt) return null
+    if (this.pendingAuth) {
+      await this.refreshToken()
+      return null
+    }
+
+    const repository = repositoryPath(repositories.frontend)
+    const url = new URL(`v2/${repository}/manifests/${RELEASE_TAG}`, this.base)
+    const authorization = this.token ? `Bearer ${this.token}` : this.basic
+    const headers = { Accept: OCI_INDEX, 'Cache-Control': 'no-cache' }
+    if (authorization) headers.Authorization = authorization
+    const response = await this.request(url, headers)
     if (response.status === 401) {
       const challenge = response.headers.get('www-authenticate') || ''
       await response.body?.cancel()
-      if (!/^Bearer\s/i.test(challenge)) throw new Error('Не удалось авторизоваться в Docker Registry')
-      const fields = Object.fromEntries([...challenge.matchAll(/([a-z_]+)="([^"]*)"/gi)].map(match => [match[1].toLowerCase(), match[2]]))
-      const realm = new URL(fields.realm)
-      if (!this.authOrigins.has(realm.origin) || (realm.protocol !== 'https:' && realm.origin !== this.base.origin) || realm.username || realm.password) throw new Error('Сервер авторизации реестра не разрешён')
-      realm.searchParams.set('scope', scope)
-      if (fields.service) realm.searchParams.set('service', fields.service)
-      const auth = await this.fetchUrl(realm, this.basic ? { Authorization: this.basic } : {})
-      if (!auth.ok) { await auth.body?.cancel(); throw new Error('Ошибка авторизации в Docker Registry') }
-      const result = checkedJson(await bytes(auth, 65536))
-      const accessToken = result.token || result.access_token
-      if (typeof accessToken !== 'string' || !accessToken || accessToken.length > 32768) throw new Error('Реестр не вернул токен доступа')
-      this.tokens.set(scope, accessToken)
-      response = await this.fetchUrl(url, { Accept: ACCEPT, Authorization: `Bearer ${accessToken}` }, blob)
+      this.pendingAuth = this.readChallenge(challenge, repository)
+      this.token = null
+      return null
     }
-    if (!response.ok) {
-      const status = response.status
-      await response.body?.cancel()
-      throw Object.assign(new Error('Docker Registry недоступен или отказал в запросе'), { status })
-    }
-    return response
-  }
 
-  async tags(repository) {
-    let url = this.endpoint(repository, 'tags/list?n=1000')
-    const prefix = this.endpoint(repository, 'tags/list').pathname
-    const tags = new Set()
-    const seen = new Set()
-    for (let page = 0; url && page < 50; page++) {
-      if (url.origin !== this.base.origin || url.pathname !== prefix || seen.has(url.href)) throw new Error('Некорректная пагинация реестра')
-      seen.add(url.href)
-      const response = await this.request(url, repository)
-      const list = checkedJson(await bytes(response))
-      if (list.tags !== null && !Array.isArray(list.tags)) throw new Error('Некорректный список тегов реестра')
-      for (const tag of list.tags || []) if (typeof tag === 'string' && tag.length <= 128 && VERSION.test(tag)) tags.add(tag)
-      const link = response.headers.get('link')
-      const next = link?.match(/<([^>]+)>;\s*rel="?next"?/i)?.[1]
-      url = next ? new URL(next, url) : null
+    const index = checkedJson(await bytes(response), response.headers.get('docker-content-digest'))
+    const annotation = index?.annotations?.[RELEASE_ANNOTATION]
+    if (index?.schemaVersion !== 2 || index.mediaType !== OCI_INDEX || typeof annotation !== 'string') throw new Error('В реестре отсутствуют метаданные релиза')
+    const release = JSON.parse(annotation)
+    if (typeof release?.version !== 'string' || release.version.length > 100 || !VERSION.test(release.version) || release.platform !== this.platform || !Array.isArray(index.manifests) || !index.manifests.some(({ platform }) => `${platform?.os}/${platform?.architecture}` === this.platform)) throw new Error('В индексе нет релиза для выбранной платформы')
+    const resolved = { version: release.version, commit: release.commit }
+    for (const role of ['frontend', 'backend']) {
+      const [source, digest, extra] = String(release[role] || '').split('@')
+      if (extra !== undefined || !DIGEST.test(digest || '') || repositoryPath(source) !== repositoryPath(repositories[role])) throw new Error('Образ релиза не соответствует настроенному репозиторию')
+      resolved[role] = `${repositories[role]}@${digest}`
     }
-    if (url) throw new Error('Превышен предел страниц каталога реестра')
-    return tags
-  }
-
-  async manifest(repository, reference) {
-    const response = await this.request(this.endpoint(repository, `manifests/${encodeURIComponent(reference)}`), repository)
-    const data = await bytes(response)
-    const digest = `sha256:${createHash('sha256').update(data).digest('hex')}`
-    if (response.headers.get('docker-content-digest') && response.headers.get('docker-content-digest') !== digest) throw new Error('Digest манифеста реестра не совпадает')
-    if (reference.startsWith('sha256:') && reference !== digest) throw new Error('Реестр вернул другой манифест')
-    return { manifest: checkedJson(data), digest }
-  }
-
-  async image(repository, version) {
-    const root = await this.manifest(repository, version)
-    let manifest = root.manifest
-    if (Array.isArray(manifest.manifests)) {
-      const [os, architecture] = this.platform.split('/')
-      const candidates = manifest.manifests.filter(item => item.platform?.os === os && item.platform?.architecture === architecture)
-      if (candidates.length !== 1 || !DIGEST.test(candidates[0].digest)) return null
-      manifest = (await this.manifest(repository, candidates[0].digest)).manifest
-    }
-    if (!DIGEST.test(manifest.config?.digest || '')) return null
-    const key = `${repository}@${manifest.config.digest}`
-    let config = this.configs.get(key)
-    if (!config) {
-      const response = await this.request(this.endpoint(repository, `blobs/${manifest.config.digest}`), repository, true)
-      config = checkedJson(await bytes(response), manifest.config.digest)
-      if (this.configs.size > 1000) this.configs.clear()
-      this.configs.set(key, config)
-    }
-    if (`${config.os}/${config.architecture}` !== this.platform) return null
-    const labels = config.config?.Labels || {}
-    const commit = labels['org.opencontainers.image.revision']
-    if (labels['org.opencontainers.image.version'] !== version || !/^[a-f0-9]{7,40}$/.test(commit || '')) return null
-    return { image: `${repository}@${root.digest}`, commit }
-  }
-
-  async discover(repositories) {
-    const [front, back] = await Promise.all([this.tags(repositories.frontend), this.tags(repositories.backend)])
-    const versions = [...front].filter(version => back.has(version)).sort(compareVersions).slice(0, this.limit)
-    const releases = []
-    for (let offset = 0; offset < versions.length; offset += 4) {
-      const found = await Promise.all(versions.slice(offset, offset + 4).map(async version => {
-        try {
-          const [frontend, backend] = await Promise.all([this.image(repositories.frontend, version), this.image(repositories.backend, version)])
-          if (!frontend || !backend || frontend.commit !== backend.commit) return null
-          return validateRelease({ version, commit: frontend.commit, frontend: frontend.image, backend: backend.image }, repositories)
-        } catch (error) { if (error.status === 404) return null; throw error }
-      }))
-      releases.push(...found.filter(Boolean))
-    }
-    return releases
+    return validateRelease(resolved, repositories)
   }
 }
 
