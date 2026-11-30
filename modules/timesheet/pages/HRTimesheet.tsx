@@ -32,9 +32,6 @@ export function HRTimesheet() {
   const [journal, setJournal] = useState(false)
   const [auditRevision, setAuditRevision] = useState(0)
   const [visitedDelegations, setVisitedDelegations] = useState(false)
-  const [delegationDepartmentId, setDelegationDepartmentId] = useState<number | null>(null)
-  const departments = useDepartmentsStore(s => s.departments)
-  const delegationDepartment = departments.find(department => department.id === delegationDepartmentId) ?? departments[0]
 
   function selectTab(value: typeof TABS[number]['id']) {
     setTab(value)
@@ -69,18 +66,8 @@ export function HRTimesheet() {
       <div id="timesheet-employees-panel" role="tabpanel" aria-labelledby="timesheet-employees-tab" hidden={tab !== 'employees'}>
         <TimesheetEmployees onSaved={() => setSettingsRevision(value => value + 1)} />
       </div>
-      <div id="timesheet-delegations-panel" role="tabpanel" aria-labelledby="timesheet-delegations-tab" hidden={tab !== 'delegations'} className="space-y-3">
-        <SelectDropdown
-          aria-label="Отдел для делегирования"
-          placeholder="Выберите отдел"
-          options={departments.map(department => ({ value: String(department.id), label: department.name }))}
-          value={String(delegationDepartment?.id ?? '')}
-          onChange={value => setDelegationDepartmentId(Number(value))}
-          className="max-w-64"
-        />
-        {visitedDelegations && delegationDepartment && (
-          <TimesheetDelegations key={delegationDepartment.id} departmentId={delegationDepartment.id} onChanged={() => setAuditRevision(value => value + 1)} />
-        )}
+      <div id="timesheet-delegations-panel" role="tabpanel" aria-labelledby="timesheet-delegations-tab" hidden={tab !== 'delegations'}>
+        {visitedDelegations && <TimesheetDelegations onChanged={() => setAuditRevision(value => value + 1)} />}
       </div>
     </div>
   )

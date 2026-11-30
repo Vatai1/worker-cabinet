@@ -75,16 +75,29 @@ describe('Перенос функций табеля', () => {
       date.setDate(date.getDate() + offset)
       return toLocalDateStr(date)
     }
-    const noDepartment = await addUser('employee', null)
     const active = { employee_id: delegate.id, start_date: today, end_date: today }
     assert.equal((await call('GET', path, manager)).status, 403)
+    assert.equal((await call('GET', '/delegations', manager)).status, 403)
     assert.equal((await call('POST', path, manager, active)).status, 403)
-    const { data: list } = await call('GET', path, hr)
-    assert.ok(list.candidates.some(u => u.id === delegate.id))
-    assert.ok(!list.candidates.some(u => u.id === noDepartment.id || u.id === hr.id))
-    assert.equal((await call('POST', path, hr, { ...active, employee_id: noDepartment.id })).status, 400)
-    await query('DELETE FROM users WHERE id = $1', [noDepartment.id])
-    users.splice(users.indexOf(noDepartment.id), 1)
+    const noDepartment = await addUser('employee', null)
+    try {
+      const { data: list } = await call('GET', path, hr)
+      assert.ok(list.candidates.some(u => u.id === delegate.id))
+      assert.ok(!list.candidates.some(u => u.id === noDepartment.id || u.id === hr.id))
+      const organizationList = await call('GET', '/delegations', hr)
+      assert.equal(organizationList.status, 200)
+      assert.ok(organizationList.data.candidates.some(u => u.id === noDepartment.id && u.department_name === null))
+      assert.ok(organizationList.data.departments.some(d => d.id === dept))
+      const crossDepartment = await call('POST', path, hr, { ...active, employee_id: noDepartment.id })
+      assert.equal(crossDepartment.status, 201, JSON.stringify(crossDepartment))
+      assert.equal((await call('GET', `/${sheet.id}`, noDepartment)).status, 200)
+      const { data: updatedList } = await call('GET', '/delegations', hr)
+      assert.ok(updatedList.delegations.some(row => row.id === crossDepartment.data.id && row.department_id === dept && row.department_name === crossDepartment.data.department_name))
+      assert.equal((await call('DELETE', `${path}/${crossDepartment.data.id}`, hr)).status, 200)
+    } finally {
+      await query('DELETE FROM users WHERE id = $1', [noDepartment.id])
+      users.splice(users.indexOf(noDepartment.id), 1)
+    }
     assert.equal((await call('POST', path, hr, { ...active, end_date: relativeDate(-1) })).status, 400)
     assert.equal((await call('POST', path, hr, { ...active, start_date: '2026-02-31' })).status, 400)
 

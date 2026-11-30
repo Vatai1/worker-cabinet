@@ -25,23 +25,63 @@ export function timesheetFeatures({ loadTimesheet, saveMarks }) {
   async function department(req, db) {
     const id = Number(req.params.departmentId ?? req.body.department_id)
     if (!Number.isInteger(id) || id < 1 || id > 2147483647) throw new ValidationError('Укажите отдел')
-    const { rows } = await db.query('SELECT id, organization_id FROM departments WHERE id = $1 AND organization_id = $2 AND ($3 OR NOT is_test) FOR UPDATE', [id, currentOrgId(req), testScopeAware(req)])
+    const { rows } = await db.query('SELECT id, name, organization_id FROM departments WHERE id = $1 AND organization_id = $2 AND ($3 OR NOT is_test) FOR UPDATE', [id, currentOrgId(req), testScopeAware(req)])
     if (!rows.length) throw new ForbiddenError('Нет доступа к отделу')
     return rows[0]
   }
 
-  async function delegationCandidates(req, db, dept, employeeId = null) {
+  async function delegationCandidates(req, db, orgId, { departmentId = null, employeeId = null } = {}) {
     const { rows } = await db.query(
-      `SELECT u.id, CONCAT_WS(' ', u.last_name, u.first_name, u.middle_name) AS name
+      `SELECT u.id, CONCAT_WS(' ', u.last_name, u.first_name, u.middle_name) AS name, u.position, home.name AS department_name
        FROM user_organizations uo JOIN users u ON u.id = uo.user_id
-       WHERE uo.org_id = $1 AND COALESCE(uo.department_id, u.department_id) = $2
+       LEFT JOIN departments home ON home.id = COALESCE(uo.department_id, u.department_id)
+         AND home.organization_id = uo.org_id AND ($4 OR NOT home.is_test)
+       WHERE uo.org_id = $1 AND ($2::int IS NULL OR home.id = $2)
          AND uo.is_active AND u.status <> 'inactive' AND u.id <> $3 AND ($4 OR NOT u.is_test)
          AND ($5::int IS NULL OR u.id = $5)
        ORDER BY u.last_name, u.first_name, u.middle_name, u.id`,
-      [dept.organization_id, dept.id, req.user.id, testScopeAware(req), employeeId]
+      [orgId, departmentId, req.user.id, testScopeAware(req), employeeId]
     )
     return rows
   }
+
+  async function delegationRows(req, db, orgId, departmentId = null) {
+    const { rows } = await db.query(
+      `SELECT td.id, td.employee_id, td.department_id, d.name AS department_name, td.start_date, td.end_date,
+              CONCAT_WS(' ', u.last_name, u.first_name, u.middle_name) AS name
+       FROM timesheet_delegations td
+       JOIN departments d ON d.id = td.department_id
+       JOIN users u ON u.id = td.employee_id
+       WHERE d.organization_id = $1 AND td.end_date >= $2::date AND ($3 OR (NOT d.is_test AND NOT u.is_test))
+         AND ($4::int IS NULL OR d.id = $4)
+       ORDER BY td.start_date, td.id`, [orgId, toLocalDateStr(new Date()), testScopeAware(req), departmentId]
+    )
+    return rows
+  }
+
+  /**
+   * @swagger
+   * /timesheet/delegations:
+   *   get:
+   *     tags: [Timesheet]
+   *     summary: Сотрудники, отделы и действующие или запланированные делегирования учреждения (HR)
+   *     security: [{ bearerAuth: [] }]
+   *     responses:
+   *       200: { description: '{ candidates: [{ id, name, position, department_name }], departments: [{ id, name }], delegations: [{ id, employee_id, name, department_id, department_name, start_date, end_date }] }' }
+   *       400: { description: Не выбрано учреждение }
+   *       403: { description: Нет права управления табелями }
+   */
+  router.get('/delegations', requirePermission('timesheet:manage'), asyncHandler(async (req, res) => {
+    const orgId = currentOrgId(req)
+    if (!orgId) throw new ValidationError('Выберите учреждение')
+    const db = { query }
+    const [candidates, departments, delegations] = await Promise.all([
+      delegationCandidates(req, db, orgId),
+      query('SELECT id, name FROM departments WHERE organization_id = $1 AND ($2 OR NOT is_test) ORDER BY name, id', [orgId, testScopeAware(req)]),
+      delegationRows(req, db, orgId),
+    ])
+    res.json({ candidates, departments: departments.rows, delegations })
+  }))
 
   /**
    * @swagger
@@ -53,12 +93,12 @@ export function timesheetFeatures({ loadTimesheet, saveMarks }) {
    *     summary: Активные и запланированные делегирования табеля и сотрудники отдела (HR)
    *     security: [{ bearerAuth: [] }]
    *     responses:
-   *       200: { description: '{ candidates: [{ id, name }], delegations: [{ id, employee_id, name, start_date, end_date }] }' }
+   *       200: { description: '{ candidates: [{ id, name, position, department_name }], delegations: [{ id, employee_id, name, department_id, department_name, start_date, end_date }] }' }
    *       400: { description: Некорректный отдел }
    *       403: { description: Нет права делегировать табель }
    *   post:
    *     tags: [Timesheet]
-   *     summary: Делегировать табель сотруднику отдела на указанные даты включительно (HR)
+   *     summary: Делегировать табель отдела сотруднику того же учреждения на указанные даты включительно (HR)
    *     security: [{ bearerAuth: [] }]
    *     requestBody:
    *       required: true
@@ -72,7 +112,7 @@ export function timesheetFeatures({ loadTimesheet, saveMarks }) {
    *               start_date: { type: string, format: date }
    *               end_date: { type: string, format: date }
    *     responses:
-   *       201: { description: 'Назначение { id, employee_id, name, start_date, end_date }' }
+   *       201: { description: 'Назначение { id, employee_id, name, department_id, department_name, start_date, end_date }' }
    *       400: { description: Некорректный срок или сотрудник }
    *       403: { description: Нет права делегировать табель }
    *       409: { description: Срок пересекается с другим назначением сотрудника }
@@ -80,15 +120,10 @@ export function timesheetFeatures({ loadTimesheet, saveMarks }) {
   router.get('/departments/:departmentId/delegations', requirePermission('timesheet:manage'), asyncHandler(async (req, res) => {
     const result = await inTransaction(async db => {
       const dept = await department(req, db)
-      const today = toLocalDateStr(new Date())
-      const { rows } = await db.query(
-        `SELECT td.id, td.employee_id, td.start_date, td.end_date,
-                CONCAT_WS(' ', u.last_name, u.first_name, u.middle_name) AS name
-         FROM timesheet_delegations td JOIN users u ON u.id = td.employee_id
-         WHERE td.department_id = $1 AND td.end_date >= $2::date AND ($3 OR NOT u.is_test)
-         ORDER BY td.start_date, td.id`, [dept.id, today, testScopeAware(req)]
-      )
-      return { candidates: await delegationCandidates(req, db, dept), delegations: rows }
+      return {
+        candidates: await delegationCandidates(req, db, dept.organization_id, { departmentId: dept.id }),
+        delegations: await delegationRows(req, db, dept.organization_id, dept.id),
+      }
     })
     res.json(result)
   }))
@@ -99,11 +134,11 @@ export function timesheetFeatures({ loadTimesheet, saveMarks }) {
       && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value
     const today = toLocalDateStr(new Date())
     if (!validDate(start) || !validDate(end) || start > end || end < today) throw new ValidationError('Укажите действующий или будущий период делегирования')
-    if (!Number.isInteger(employeeId) || employeeId < 1 || employeeId > 2147483647) throw new ValidationError('Выберите сотрудника отдела')
+    if (!Number.isInteger(employeeId) || employeeId < 1 || employeeId > 2147483647) throw new ValidationError('Выберите сотрудника')
     const delegation = await inTransaction(async db => {
       const dept = await department(req, db)
-      const [employee] = await delegationCandidates(req, db, dept, employeeId)
-      if (!employee) throw new ValidationError('Выберите другого действующего сотрудника этого отдела')
+      const [employee] = await delegationCandidates(req, db, dept.organization_id, { employeeId })
+      if (!employee) throw new ValidationError('Выберите другого действующего сотрудника этого учреждения')
       const overlap = await db.query(
         'SELECT 1 FROM timesheet_delegations WHERE department_id = $1 AND employee_id = $2 AND start_date <= $4 AND end_date >= $3 LIMIT 1',
         [dept.id, employeeId, start, end]
@@ -111,11 +146,11 @@ export function timesheetFeatures({ loadTimesheet, saveMarks }) {
       if (overlap.rowCount) throw new ConflictError('Для этого сотрудника уже есть делегирование на выбранные даты')
       const { rows: [row] } = await db.query(
         `INSERT INTO timesheet_delegations (department_id, employee_id, assigned_by, start_date, end_date)
-         VALUES ($1, $2, $3, $4, $5) RETURNING id, employee_id, start_date, end_date`,
+         VALUES ($1, $2, $3, $4, $5) RETURNING id, employee_id, department_id, start_date, end_date`,
         [dept.id, employeeId, req.user.id, start, end]
       )
       await auditTimesheet(db, { department_id: dept.id }, req.user.id, 'Делегирование табеля', { employee_id: employeeId, reason: `${start} — ${end}` })
-      return { ...row, name: employee.name }
+      return { ...row, name: employee.name, department_name: dept.name }
     })
     res.status(201).json(delegation)
   }))

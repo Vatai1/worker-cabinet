@@ -37,7 +37,8 @@ async function getManagerDepartments(req, db = { query }) {
     const allowed = await db.query('SELECT id FROM departments WHERE id = ANY($1) AND NOT is_test', [rows.map(d => d.id)])
     rows = rows.filter(d => allowed.rows.some(item => item.id === d.id))
   }
-  if (rows.length > 0 || req.canManageTimesheets) return rows
+  const departments = rows.map(({ id, name }) => ({ id, name }))
+  if (req.canManageTimesheets || rows.some(row => row.regular_access)) return departments
 
   const fallback = await db.query(
     `SELECT d.id, d.name FROM users u
@@ -46,7 +47,7 @@ async function getManagerDepartments(req, db = { query }) {
      WHERE u.id = $1 AND (u.role = 'manager' OR uo.org_role = 'manager') ${excludeTest(req, 'd')}`,
     [req.user.id, orgId]
   )
-  return fallback.rows
+  return [...fallback.rows, ...departments.filter(department => !fallback.rows.some(row => row.id === department.id))]
 }
 
 async function loadTimesheet(req, db, { lock = false, forDepartmentHead = false } = {}) {
@@ -412,6 +413,8 @@ router.get('/report', requirePermission('timesheet:manage'), asyncHandler(async 
   })
   res.json(rows)
 }))
+
+router.use(timesheetFeatures({ loadTimesheet, saveMarks }))
 
 /**
  * @swagger
@@ -827,7 +830,5 @@ router.get('/:id/export/pdf', asyncHandler(async (req, res) => {
     throw error
   }
 }))
-
-router.use(timesheetFeatures({ loadTimesheet, saveMarks }))
 
 export default router
