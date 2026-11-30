@@ -29,6 +29,7 @@ const TABS = [
 export function HRTimesheet() {
   const [tab, setTab] = useState<typeof TABS[number]['id']>('review')
   const [settingsRevision, setSettingsRevision] = useState(0)
+  const [importRevision, setImportRevision] = useState(0)
   const [journal, setJournal] = useState(false)
   const [auditRevision, setAuditRevision] = useState(0)
   const [visitedDelegations, setVisitedDelegations] = useState(false)
@@ -58,13 +59,13 @@ export function HRTimesheet() {
         {TABS.map(item => <Button key={item.id} id={`timesheet-${item.id}-tab`} type="button" role="tab" size="lg" className="text-base" variant={tab === item.id ? 'secondary' : 'ghost'} aria-selected={tab === item.id} aria-controls={`timesheet-${item.id === 'review' || item.id === 'audit' ? 'sheet' : item.id}-panel`} tabIndex={tab === item.id ? 0 : -1} onClick={() => selectTab(item.id)}>{item.label}</Button>)}
       </div>
       <div id="timesheet-sheet-panel" role="tabpanel" aria-labelledby={journal ? 'timesheet-audit-tab' : 'timesheet-review-tab'} hidden={tab !== 'review' && tab !== 'audit'}>
-        <TimesheetReview settingsRevision={settingsRevision} journal={journal} auditRevision={auditRevision} />
+        <TimesheetReview settingsRevision={settingsRevision} journal={journal} auditRevision={auditRevision} onImported={() => setImportRevision(value => value + 1)} />
       </div>
       <div id="timesheet-report-panel" role="tabpanel" aria-labelledby="timesheet-report-tab" hidden={tab !== 'report'}>
         {tab === 'report' && <TimesheetReport />}
       </div>
       <div id="timesheet-employees-panel" role="tabpanel" aria-labelledby="timesheet-employees-tab" hidden={tab !== 'employees'}>
-        <TimesheetEmployees onSaved={() => setSettingsRevision(value => value + 1)} />
+        <TimesheetEmployees importRevision={importRevision} onSaved={() => setSettingsRevision(value => value + 1)} />
       </div>
       <div id="timesheet-delegations-panel" role="tabpanel" aria-labelledby="timesheet-delegations-tab" hidden={tab !== 'delegations'}>
         {visitedDelegations && <TimesheetDelegations onChanged={() => setAuditRevision(value => value + 1)} />}
@@ -73,7 +74,7 @@ export function HRTimesheet() {
   )
 }
 
-function TimesheetReview({ settingsRevision, journal, auditRevision }: { settingsRevision: number; journal: boolean; auditRevision: number }) {
+function TimesheetReview({ settingsRevision, journal, auditRevision, onImported }: { settingsRevision: number; journal: boolean; auditRevision: number; onImported: () => void }) {
   const now = new Date()
   const departments = useDepartmentsStore(s => s.departments)
   const [departmentId, setDepartmentId] = useState<number | null>(null)
@@ -239,6 +240,7 @@ function TimesheetReview({ settingsRevision, journal, auditRevision }: { setting
         if (importedDepartment) {
           setDepartmentId(importedDepartment)
           selectDate('')
+          onImported()
         }
         setReload(value => value + 1)
       }} />

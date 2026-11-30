@@ -135,6 +135,7 @@ test('UC-02: HR массово меняет учёт и номера; руков
 test('UC-03: HR импортирует только известных сотрудников; новые версии сохраняют историю и показываются в журнале', async ({ page, scenario }) => {
   const { world, sheet, open } = scenario
   const staffNumber = `001-${world.ns}`
+  const secondNumber = `002-${world.ns}`
   const book = new Workbook()
   const tab = book.addWorksheet('0504421')
   tab.getCell('T3').value = '24'; tab.getCell('AN6').value = '16.01.2020'; tab.getCell('AN9').value = 0
@@ -143,16 +144,27 @@ test('UC-03: HR импортирует только известных сотр�
   for (const column of ['H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V']) {
     tab.getCell(`${column}15`).value = 7.5; tab.getCell(`${column}16`).value = 'Я'
   }
+  tab.getCell('C17').value = 'Почасовой Иван'; tab.getCell('D17').value = secondNumber
+  tab.getCell('H18').value = 'Б'; tab.getCell('I18').value = 'К'
   const upload = async () => ({ name: '0504421.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(await book.xlsx.writeBuffer()) })
   await open(page, 'hr')
+  const employees = page.getByRole('tab', { name: 'Сотрудники', exact: true })
+  const review = page.getByRole('tab', { name: 'Табель', exact: true })
+  const numberField = page.getByRole('textbox', { name: 'Табельный номер — Почасовой Иван', exact: true })
+  await employees.click()
+  await expect(numberField).toHaveValue('')
+  await review.click()
   await page.getByLabel('Импорт формы 0504421', { exact: true }).setInputFiles(await upload())
   await expect(page.getByRole('alert')).toContainText(`Не найдены работники учреждения с табельными номерами: ${staffNumber}`)
   await world.ok('PUT', '/timesheet/employees/settings', [{ employee_id: world.users.worker.id, hourly: true }])
   tab.getCell('C15').value = 'Почасовой Иван'
   await page.getByLabel('Импорт формы 0504421', { exact: true }).setInputFiles(await upload())
-  await expect(page.getByText('Присвоено табельных номеров: 1', { exact: true })).toBeVisible()
-  const staff = await world.ok<{ id: number; staff_number: string; hourly: boolean }[]>('GET', '/timesheet/employees/settings')
-  expect(staff.find(item => item.id === world.users.worker.id)).toMatchObject({ staff_number: staffNumber, hourly: true })
+  await expect(page.getByText('Присвоено табельных номеров: 2', { exact: true })).toBeVisible()
+  await employees.click()
+  await expect(numberField).toHaveValue(staffNumber)
+  await expect(page.getByRole('textbox', { name: 'Табельный номер 2 — Почасовой Иван', exact: true })).toHaveValue(secondNumber)
+  await expect(page.getByRole('checkbox', { name: 'Почасовой учёт — Почасовой Иван', exact: true })).toBeChecked()
+  await review.click()
   await expect(page.getByRole('combobox', { name: 'Год', exact: true })).toHaveText('2020')
   const viewport = page.viewportSize()
   await page.setViewportSize({ width: 390, height: 844 })
@@ -180,8 +192,13 @@ test('UC-03: HR импортирует только известных сотр�
   await expect(page.getByText('0504421.xlsx', { exact: true })).toBeVisible()
   await page.getByRole('tab', { name: 'Табель', exact: true }).click()
   await expect(version).toContainText('Версия 1 · № 24 ·')
-  const original = await world.ok<{ days: { status: string }[] }>('GET', `/timesheet/${imported.id}`)
-  expect(original.days.every(day => day.status === 'submitted')).toBe(true)
+  const original = await world.ok<{ days: { status: string }[]; entries: { date: string; staff_number: string; code: string }[] }>('GET', `/timesheet/${imported.id}`)
+  expect(original.days).toHaveLength(15)
+  expect(original.days.every(day => day.status === 'approved')).toBe(true)
+  expect(original.entries.find(entry => entry.date === '2020-01-01' && entry.staff_number === secondNumber)?.code).toBe('Б')
+  expect(original.entries.find(entry => entry.date === '2020-01-02' && entry.staff_number === secondNumber)?.code).toBe('К')
+  const pending = await world.ok<{ timesheet_id: number }[]>('GET', '/timesheet/days/submitted')
+  expect(pending.some(day => day.timesheet_id === imported.id)).toBe(false)
   const correction = await world.ok<{ days: { status: string }[] }>('GET', `/timesheet/${created.id}`)
   expect(correction.days.every(day => day.status === 'returned')).toBe(true)
   await expect(page.getByRole('button', { name: 'Руководители табеля', exact: true })).toHaveCount(0)

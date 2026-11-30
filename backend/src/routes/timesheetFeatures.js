@@ -439,7 +439,7 @@ export function timesheetFeatures({ loadTimesheet, saveMarks }) {
    *   post:
    *     tags: [Timesheet]
    *     summary: Импорт XLSX формы 0504421 в новые версии табеля (HR)
-   *     description: Работники сопоставляются по табельному номеру в выбранном учреждении. Свободные номера из файла добавляются при однозначном совпадении основного или второго ФИО и при необходимости должности. У одного работника могут быть несколько номеров, отметки загружаются отдельной строкой для каждого из них. Заполненные дни отправляются на проверку. При ошибке отменяются все записи и назначения.
+   *     description: Работники сопоставляются по табельному номеру в выбранном учреждении. Свободные номера из файла добавляются при однозначном совпадении основного или второго ФИО и при необходимости должности. У одного работника могут быть несколько номеров, отметки загружаются отдельной строкой для каждого из них. Заполненные дни каждого отдела сохраняются без проверки. При ошибке отменяются все записи и назначения.
    *     security: [{ bearerAuth: [] }]
    *     requestBody:
    *       required: true
@@ -472,10 +472,9 @@ export function timesheetFeatures({ loadTimesheet, saveMarks }) {
       })
       const today = toLocalDateStr(new Date())
       const groups = new Map()
-      const filledDays = new Set()
       for (const employee of imported.employees) {
         const known = matches.get(employee.staffNumber)
-        if (!groups.has(known.department_id)) groups.set(known.department_id, { staffRows: [], marks: new Map() })
+        if (!groups.has(known.department_id)) groups.set(known.department_id, { staffRows: [], marks: new Map(), filledDays: new Set() })
         const group = groups.get(known.department_id)
         const staffRow = { employee_id: known.id, staff_number: employee.staffNumber }
         group.staffRows.push(staffRow)
@@ -487,21 +486,22 @@ export function timesheetFeatures({ loadTimesheet, saveMarks }) {
           if (known.hourly && MINUTE_CODES.includes(entry.code) && !entry.minutes) throw new ValidationError(`Заполните часы ${employee.staffNumber} за ${entry.date}`)
           if (!group.marks.has(entry.date)) group.marks.set(entry.date, new Map())
           group.marks.get(entry.date).set(timesheetRowKey(known.id, employee.staffNumber), { ...entry, ...staffRow })
-          if (entry.code) filledDays.add(entry.date)
+          if (entry.code) group.filledDays.add(entry.date)
         }
       }
-      if (!filledDays.size) throw new ValidationError('В файле нет заполненных отметок')
+      const markedDepartments = [...groups].filter(([, group]) => group.filledDays.size).map(([id]) => id)
+      if (!markedDepartments.length) throw new ValidationError('В файле нет заполненных отметок')
       const { rows: departments } = await db.query(
         'SELECT id FROM departments WHERE organization_id = $1 AND id = ANY($2::int[]) AND ($3 OR NOT is_test) ORDER BY id FOR UPDATE',
-        [orgId, [...groups.keys()], includeTest]
+        [orgId, markedDepartments, includeTest]
       )
-      if (departments.length !== groups.size) throw new ValidationError('Состав отделов изменился. Повторите импорт')
+      if (departments.length !== markedDepartments.length) throw new ValidationError('Состав отделов изменился. Повторите импорт')
       for (let offset = 0; offset < assignments.length; offset += 1000) {
         await saveTimesheetEmployeeSettings(db, req, assignments.slice(offset, offset + 1000))
       }
       const createdSheets = []
       for (const { id } of departments) {
-        const { staffRows, marks } = groups.get(id)
+        const { staffRows, marks, filledDays } = groups.get(id)
         const ids = [...new Set(staffRows.map(row => row.employee_id))]
         const { rows: [created] } = await db.query(`INSERT INTO timesheets (department_id, organization_id, year, month, version, number, document_date, kind, period, created_by)
           SELECT $1,$2,$3,$4,COALESCE(MAX(version),0)+1,$5,$6,$7,$8,$9 FROM timesheets
@@ -509,8 +509,8 @@ export function timesheetFeatures({ loadTimesheet, saveMarks }) {
           [id, orgId, imported.year, imported.month, imported.number, imported.document_date, imported.kind, imported.period, req.user.id])
         for (const date of filledDays) {
           await saveMarks(db, created, date, marks.get(date), true, req.user.id)
-          await db.query(`INSERT INTO timesheet_days (timesheet_id, date, status, employee_ids, staff_rows, submitted_by)
-            VALUES ($1,$2,'submitted',$3,$4,$5)`, [created.id, date, ids, JSON.stringify(staffRows), req.user.id])
+          await db.query(`INSERT INTO timesheet_days (timesheet_id, date, status, employee_ids, staff_rows)
+            VALUES ($1,$2,'approved',$3,$4)`, [created.id, date, ids, JSON.stringify(staffRows)])
         }
         await auditTimesheet(db, created, req.user.id, 'Импорт', { filename: req.file.originalname, number: imported.number, employees: ids.length })
         createdSheets.push(created)

@@ -234,14 +234,17 @@ describe('Перенос функций табеля', () => {
       assert.deepEqual(employeeSettings.staff_numbers, [staffNumber, secondNumber])
       assert.equal(employeeSettings.hourly, true)
       assert.deepEqual(imported.data.sheets.map(item => item.department_id), [dept, otherDept.id])
+      const { data: pending } = await call('GET', '/days/submitted', hr)
+      assert.ok(pending.every(day => !imported.data.sheets.some(item => item.id === day.timesheet_id)))
       const { data } = await call('GET', `/${imported.data.sheets[1].id}`, hr)
-      assert.equal(data.days.length, 3)
-      assert.ok(data.days.every(day => day.status === 'submitted' && day.employee_ids.length === 1 && day.employee_ids[0] === other.id && day.staff_rows.length === 2))
-      const entries = data.entries.filter(entry => entry.staff_number === staffNumber && ['2020-11-02', '2020-11-03'].includes(entry.date))
-      assert.deepEqual(entries.map(({ date, code, minutes }) => ({ date, code, minutes })), [
-        { date: '2020-11-02', code: null, minutes: null },
-        { date: '2020-11-03', code: 'Я', minutes: 480 },
-      ])
+      assert.deepEqual(data.days.map(day => day.date), ['2020-11-05', '2020-11-03'])
+      assert.ok(data.days.every(day => day.status === 'approved' && day.employee_ids.length === 1 && day.employee_ids[0] === other.id && day.staff_rows.length === 2))
+      const { code: blankDayCode, is_automatic: blankDayAutomatic } = data.entries.find(entry => entry.staff_number === staffNumber && entry.date === '2020-11-02')
+      assert.equal(blankDayCode, 'О')
+      assert.equal(blankDayAutomatic, true)
+      const { code, minutes } = data.entries.find(entry => entry.staff_number === staffNumber && entry.date === '2020-11-03')
+      assert.equal(code, 'Я')
+      assert.equal(minutes, 480)
       assert.equal(data.entries.find(entry => entry.staff_number === secondNumber && entry.date === '2020-11-03').code, 'НН')
       const { data: report } = await call('GET', '/report?date=2020-11-03', hr)
       assert.deepEqual(report.filter(item => item.id === other.id).map(item => item.marks), [[

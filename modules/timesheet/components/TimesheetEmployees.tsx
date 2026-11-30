@@ -20,7 +20,7 @@ interface Employee {
 type Settings = Pick<Employee, 'staff_numbers' | 'hourly'>
 type Changes = Partial<Settings>
 
-export function TimesheetEmployees({ onSaved }: { onSaved: () => void }) {
+export function TimesheetEmployees({ importRevision = 0, onSaved }: { importRevision?: number; onSaved: () => void }) {
   const [employees, setEmployees] = useState<Employee[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -45,7 +45,7 @@ export function TimesheetEmployees({ onSaved }: { onSaved: () => void }) {
       .catch(err => { if (active) setError(getErrorMessage(err)) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [reload])
+  }, [reload, importRevision])
 
   const departments = [...new Map(employees.filter(employee => employee.department_id !== null).map(employee => [employee.department_id, employee.department_name ?? 'Без названия'])).entries()]
     .sort((a, b) => a[1].localeCompare(b[1], 'ru'))

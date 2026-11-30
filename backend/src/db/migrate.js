@@ -2136,6 +2136,16 @@ async function runMigrations() {
     await migrateVacationSettings(db)
     await migrateTimesheetFeatures(db)
     await migrateTimesheetStaffNumbers(db)
+    await db.query(`
+      UPDATE timesheet_days td
+      SET status = 'approved'
+      WHERE td.status = 'submitted' AND td.revision = 1
+        AND EXISTS (
+          SELECT 1 FROM timesheet_audit a
+          WHERE a.timesheet_id = td.timesheet_id AND a.action = 'Импорт'
+            AND a.actor_id IS NOT DISTINCT FROM td.submitted_by
+        )
+    `)
     await migrateDayOffs(db)
     await migrateVacationTypeRules(db)
     await migrateTimesheetCodes(db)

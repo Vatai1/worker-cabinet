@@ -89,7 +89,7 @@ export function TimesheetTools({ sheet, versions, departmentId, manage = false, 
               const sheets: Timesheet[] = data.sheets ?? [data]
               const target = sheets.find(version => version.department_id === departmentId) ?? sheets[0]
               onChanged(target.id, target.year, target.month, target.department_id)
-              toast.success(`Импортировано табелей: ${sheets.length}`, {
+              toast.success(`Загружено табелей без проверки: ${sheets.length}`, {
                 description: data.assigned_staff_numbers ? `Присвоено табельных номеров: ${data.assigned_staff_numbers}` : undefined,
               })
             })
