@@ -8,6 +8,9 @@ export async function timesheetDepartments(userId, orgId, db = { query }) {
      JOIN users viewer ON viewer.id = membership.user_id AND viewer.status <> 'inactive'
      WHERE d.organization_id = $2 AND (
        d.manager_id = $1 OR EXISTS (SELECT 1 FROM timesheet_managers tm WHERE tm.department_id = d.id AND tm.user_id = $1)
+       OR (COALESCE(membership.department_id, viewer.department_id) = d.id AND EXISTS (
+         SELECT 1 FROM timesheet_delegations td
+         WHERE td.department_id = d.id AND td.employee_id = $1 AND $3::date BETWEEN td.start_date AND td.end_date))
        OR EXISTS (
          SELECT 1 FROM vacation_substitutions vs
          JOIN vacation_requests vr ON vr.id = vs.vacation_request_id AND vr.organization_id = d.organization_id

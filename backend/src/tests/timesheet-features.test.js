@@ -68,6 +68,52 @@ describe('Перенос функций табеля', () => {
     await query('DELETE FROM vacation_requests WHERE id = $1', [vacation.id])
   })
 
+  it('HR делегирует табель на указанный срок и отзывает доступ', async () => {
+    const path = `/departments/${dept}/delegations`
+    const relativeDate = offset => {
+      const date = new Date()
+      date.setDate(date.getDate() + offset)
+      return toLocalDateStr(date)
+    }
+    const noDepartment = await addUser('employee', null)
+    const active = { employee_id: delegate.id, start_date: today, end_date: today }
+    assert.equal((await call('GET', path, manager)).status, 403)
+    assert.equal((await call('POST', path, manager, active)).status, 403)
+    const { data: list } = await call('GET', path, hr)
+    assert.ok(list.candidates.some(u => u.id === delegate.id))
+    assert.ok(!list.candidates.some(u => u.id === noDepartment.id || u.id === hr.id))
+    assert.equal((await call('POST', path, hr, { ...active, employee_id: noDepartment.id })).status, 400)
+    await query('DELETE FROM users WHERE id = $1', [noDepartment.id])
+    users.splice(users.indexOf(noDepartment.id), 1)
+    assert.equal((await call('POST', path, hr, { ...active, end_date: relativeDate(-1) })).status, 400)
+    assert.equal((await call('POST', path, hr, { ...active, start_date: '2026-02-31' })).status, 400)
+
+    const future = { ...active, start_date: relativeDate(1), end_date: relativeDate(3) }
+    const planned = await call('POST', path, hr, future)
+    assert.equal(planned.status, 201, JSON.stringify(planned))
+    assert.equal((await call('GET', `/${sheet.id}`, delegate)).status, 403)
+    assert.equal((await call('POST', path, hr, { ...future, start_date: future.end_date })).status, 409)
+
+    const granted = await call('POST', path, hr, active)
+    assert.equal(granted.status, 201, JSON.stringify(granted))
+    assert.equal((await call('GET', `/${sheet.id}`, delegate)).status, 200)
+    assert.ok((await call('GET', '/my-departments', delegate)).data.some(d => d.id === dept))
+    assert.equal((await call('GET', path, delegate)).status, 403)
+    assert.equal((await call('POST', path, delegate, { ...active, employee_id: worker.id })).status, 403)
+
+    await query('UPDATE timesheet_delegations SET start_date = $1, end_date = $1 WHERE id = $2', [relativeDate(-1), granted.data.id])
+    assert.equal((await call('GET', `/${sheet.id}`, delegate)).status, 403)
+    const next = await call('POST', path, hr, active)
+    assert.equal(next.status, 201, JSON.stringify(next))
+    assert.equal((await call('DELETE', `${path}/${next.data.id}`, delegate)).status, 403)
+    assert.equal((await call('DELETE', `${path}/${next.data.id}`, manager)).status, 403)
+    assert.equal((await call('DELETE', `${path}/${next.data.id}`, hr)).status, 200)
+    assert.equal((await call('GET', `/${sheet.id}`, delegate)).status, 403)
+    const audit = await call('GET', `/${sheet.id}/audit`, manager)
+    assert.ok(audit.data.some(event => event.action === 'Делегирование табеля' && event.data.employee_id === delegate.id))
+    assert.ok(audit.data.some(event => event.action === 'Отмена делегирования табеля' && event.data.employee_id === delegate.id))
+  })
+
   it('хранит минуты и неявку, требует часы при отправке, сохраняет прежнюю версию и журнал', async () => {
     assert.equal((await call('PUT', `/${sheet.id}/employees/${worker.id}/settings`, hr, { staff_number: `001-${stamp}`, hourly: true })).status, 200)
     assert.equal((await call('PUT', `/${sheet.id}/entries`, manager, [{ employee_id: worker.id, date: today, code: 'Я', minutes: -1 }])).status, 400)

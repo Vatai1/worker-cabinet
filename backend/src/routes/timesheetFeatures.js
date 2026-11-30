@@ -1,7 +1,7 @@
 import express from 'express'
 import multer from 'multer'
 import { inTransaction, query } from '../config/database.js'
-import AppError, { asyncHandler, ForbiddenError, ValidationError } from '../middleware/errors.js'
+import AppError, { asyncHandler, ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../middleware/errors.js'
 import { requirePermission } from '../lib/permissions.js'
 import { currentOrgId } from '../lib/orgQuery.js'
 import { testScopeAware } from '../utils/testScope.js'
@@ -29,6 +29,129 @@ export function timesheetFeatures({ loadTimesheet, saveMarks }) {
     if (!rows.length) throw new ForbiddenError('Нет доступа к отделу')
     return rows[0]
   }
+
+  async function delegationCandidates(req, db, dept, employeeId = null) {
+    const { rows } = await db.query(
+      `SELECT u.id, CONCAT_WS(' ', u.last_name, u.first_name, u.middle_name) AS name
+       FROM user_organizations uo JOIN users u ON u.id = uo.user_id
+       WHERE uo.org_id = $1 AND COALESCE(uo.department_id, u.department_id) = $2
+         AND uo.is_active AND u.status <> 'inactive' AND u.id <> $3 AND ($4 OR NOT u.is_test)
+         AND ($5::int IS NULL OR u.id = $5)
+       ORDER BY u.last_name, u.first_name, u.middle_name, u.id`,
+      [dept.organization_id, dept.id, req.user.id, testScopeAware(req), employeeId]
+    )
+    return rows
+  }
+
+  /**
+   * @swagger
+   * /timesheet/departments/{departmentId}/delegations:
+   *   parameters:
+   *     - { in: path, name: departmentId, required: true, schema: { type: integer } }
+   *   get:
+   *     tags: [Timesheet]
+   *     summary: Активные и запланированные делегирования табеля и сотрудники отдела (HR)
+   *     security: [{ bearerAuth: [] }]
+   *     responses:
+   *       200: { description: '{ candidates: [{ id, name }], delegations: [{ id, employee_id, name, start_date, end_date }] }' }
+   *       400: { description: Некорректный отдел }
+   *       403: { description: Нет права делегировать табель }
+   *   post:
+   *     tags: [Timesheet]
+   *     summary: Делегировать табель сотруднику отдела на указанные даты включительно (HR)
+   *     security: [{ bearerAuth: [] }]
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required: [employee_id, start_date, end_date]
+   *             properties:
+   *               employee_id: { type: integer }
+   *               start_date: { type: string, format: date }
+   *               end_date: { type: string, format: date }
+   *     responses:
+   *       201: { description: 'Назначение { id, employee_id, name, start_date, end_date }' }
+   *       400: { description: Некорректный срок или сотрудник }
+   *       403: { description: Нет права делегировать табель }
+   *       409: { description: Срок пересекается с другим назначением сотрудника }
+   */
+  router.get('/departments/:departmentId/delegations', requirePermission('timesheet:manage'), asyncHandler(async (req, res) => {
+    const result = await inTransaction(async db => {
+      const dept = await department(req, db)
+      const today = toLocalDateStr(new Date())
+      const { rows } = await db.query(
+        `SELECT td.id, td.employee_id, td.start_date, td.end_date,
+                CONCAT_WS(' ', u.last_name, u.first_name, u.middle_name) AS name
+         FROM timesheet_delegations td JOIN users u ON u.id = td.employee_id
+         WHERE td.department_id = $1 AND td.end_date >= $2::date AND ($3 OR NOT u.is_test)
+         ORDER BY td.start_date, td.id`, [dept.id, today, testScopeAware(req)]
+      )
+      return { candidates: await delegationCandidates(req, db, dept), delegations: rows }
+    })
+    res.json(result)
+  }))
+
+  router.post('/departments/:departmentId/delegations', requirePermission('timesheet:manage'), asyncHandler(async (req, res) => {
+    const { employee_id: employeeId, start_date: start, end_date: end } = req.body ?? {}
+    const validDate = value => typeof value === 'string' && /^(?:20\d{2}|2100)-\d{2}-\d{2}$/.test(value)
+      && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value
+    const today = toLocalDateStr(new Date())
+    if (!validDate(start) || !validDate(end) || start > end || end < today) throw new ValidationError('Укажите действующий или будущий период делегирования')
+    if (!Number.isInteger(employeeId) || employeeId < 1 || employeeId > 2147483647) throw new ValidationError('Выберите сотрудника отдела')
+    const delegation = await inTransaction(async db => {
+      const dept = await department(req, db)
+      const [employee] = await delegationCandidates(req, db, dept, employeeId)
+      if (!employee) throw new ValidationError('Выберите другого действующего сотрудника этого отдела')
+      const overlap = await db.query(
+        'SELECT 1 FROM timesheet_delegations WHERE department_id = $1 AND employee_id = $2 AND start_date <= $4 AND end_date >= $3 LIMIT 1',
+        [dept.id, employeeId, start, end]
+      )
+      if (overlap.rowCount) throw new ConflictError('Для этого сотрудника уже есть делегирование на выбранные даты')
+      const { rows: [row] } = await db.query(
+        `INSERT INTO timesheet_delegations (department_id, employee_id, assigned_by, start_date, end_date)
+         VALUES ($1, $2, $3, $4, $5) RETURNING id, employee_id, start_date, end_date`,
+        [dept.id, employeeId, req.user.id, start, end]
+      )
+      await auditTimesheet(db, { department_id: dept.id }, req.user.id, 'Делегирование табеля', { employee_id: employeeId, reason: `${start} — ${end}` })
+      return { ...row, name: employee.name }
+    })
+    res.status(201).json(delegation)
+  }))
+
+  /**
+   * @swagger
+   * /timesheet/departments/{departmentId}/delegations/{delegationId}:
+   *   delete:
+   *     tags: [Timesheet]
+   *     summary: Отменить ручное делегирование табеля (HR)
+   *     security: [{ bearerAuth: [] }]
+   *     parameters:
+   *       - { in: path, name: departmentId, required: true, schema: { type: integer } }
+   *       - { in: path, name: delegationId, required: true, schema: { type: integer } }
+   *     responses:
+   *       200: { description: Назначение отменено }
+   *       403: { description: Нет права делегировать табель }
+   *       404: { description: Назначение не найдено }
+   */
+  router.delete('/departments/:departmentId/delegations/:delegationId', requirePermission('timesheet:manage'), asyncHandler(async (req, res) => {
+    const id = Number(req.params.delegationId)
+    if (!Number.isInteger(id) || id < 1 || id > 2147483647) throw new NotFoundError('Делегирование не найдено')
+    await inTransaction(async db => {
+      const dept = await department(req, db)
+      const { rows: [delegation] } = await db.query(
+        `DELETE FROM timesheet_delegations td USING users u
+         WHERE td.id = $1 AND td.department_id = $2 AND u.id = td.employee_id AND ($3 OR NOT u.is_test)
+         RETURNING td.employee_id, td.start_date, td.end_date`, [id, dept.id, testScopeAware(req)]
+      )
+      if (!delegation) throw new NotFoundError('Делегирование не найдено')
+      await auditTimesheet(db, { department_id: dept.id }, req.user.id, 'Отмена делегирования табеля', {
+        employee_id: delegation.employee_id, reason: `${delegation.start_date} — ${delegation.end_date}`,
+      })
+    })
+    res.json({ success: true })
+  }))
 
   /**
    * @swagger

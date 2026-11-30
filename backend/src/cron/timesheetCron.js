@@ -42,7 +42,9 @@ export async function runTimesheetReminderJob(now = new Date()) {
      WHERE u.status <> 'inactive' AND NOT u.is_test AND u.email IS NOT NULL
        AND (EXISTS (SELECT 1 FROM departments d WHERE d.manager_id = u.id AND d.organization_id = uo.org_id)
          OR EXISTS (SELECT 1 FROM timesheet_managers tm JOIN departments d ON d.id = tm.department_id WHERE tm.user_id = u.id AND d.organization_id = uo.org_id)
-         OR EXISTS (SELECT 1 FROM vacation_substitutions vs WHERE vs.substitute_user_id = u.id AND vs.organization_id = uo.org_id))`
+         OR EXISTS (SELECT 1 FROM vacation_substitutions vs WHERE vs.substitute_user_id = u.id AND vs.organization_id = uo.org_id)
+         OR EXISTS (SELECT 1 FROM timesheet_delegations td JOIN departments d ON d.id = td.department_id
+           WHERE td.employee_id = u.id AND d.organization_id = uo.org_id AND $1::date BETWEEN td.start_date AND td.end_date))`, [date]
   )
   let sent = 0
   for (const user of candidates) {

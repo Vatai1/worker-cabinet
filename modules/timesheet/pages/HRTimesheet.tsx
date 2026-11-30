@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@/shared/components/ui/Button'
 import { SelectDropdown } from '@/shared/components/ui/SelectDropdown'
+import { TimesheetDelegations } from '@/modules/timesheet/components/TimesheetDelegations'
 import { TimesheetEmployees } from '@/modules/timesheet/components/TimesheetEmployees'
 import { TimesheetReport } from '@/modules/timesheet/components/TimesheetReport'
 import { TimesheetAuditLog } from '@/shared/components/timesheet/TimesheetAuditLog'
@@ -21,6 +22,7 @@ const TABS = [
   { id: 'review', label: 'Табель' },
   { id: 'report', label: 'Отчёт' },
   { id: 'employees', label: 'Сотрудники' },
+  { id: 'delegations', label: 'Делегирование' },
   { id: 'audit', label: 'Журнал' },
 ] as const
 
@@ -28,10 +30,16 @@ export function HRTimesheet() {
   const [tab, setTab] = useState<typeof TABS[number]['id']>('review')
   const [settingsRevision, setSettingsRevision] = useState(0)
   const [journal, setJournal] = useState(false)
+  const [auditRevision, setAuditRevision] = useState(0)
+  const [visitedDelegations, setVisitedDelegations] = useState(false)
+  const [delegationDepartmentId, setDelegationDepartmentId] = useState<number | null>(null)
+  const departments = useDepartmentsStore(s => s.departments)
+  const delegationDepartment = departments.find(department => department.id === delegationDepartmentId) ?? departments[0]
 
   function selectTab(value: typeof TABS[number]['id']) {
     setTab(value)
     if (value === 'review' || value === 'audit') setJournal(value === 'audit')
+    if (value === 'delegations') setVisitedDelegations(true)
   }
 
   return (
@@ -53,7 +61,7 @@ export function HRTimesheet() {
         {TABS.map(item => <Button key={item.id} id={`timesheet-${item.id}-tab`} type="button" role="tab" size="lg" className="text-base" variant={tab === item.id ? 'secondary' : 'ghost'} aria-selected={tab === item.id} aria-controls={`timesheet-${item.id === 'review' || item.id === 'audit' ? 'sheet' : item.id}-panel`} tabIndex={tab === item.id ? 0 : -1} onClick={() => selectTab(item.id)}>{item.label}</Button>)}
       </div>
       <div id="timesheet-sheet-panel" role="tabpanel" aria-labelledby={journal ? 'timesheet-audit-tab' : 'timesheet-review-tab'} hidden={tab !== 'review' && tab !== 'audit'}>
-        <TimesheetReview settingsRevision={settingsRevision} journal={journal} />
+        <TimesheetReview settingsRevision={settingsRevision} journal={journal} auditRevision={auditRevision} />
       </div>
       <div id="timesheet-report-panel" role="tabpanel" aria-labelledby="timesheet-report-tab" hidden={tab !== 'report'}>
         {tab === 'report' && <TimesheetReport />}
@@ -61,11 +69,24 @@ export function HRTimesheet() {
       <div id="timesheet-employees-panel" role="tabpanel" aria-labelledby="timesheet-employees-tab" hidden={tab !== 'employees'}>
         <TimesheetEmployees onSaved={() => setSettingsRevision(value => value + 1)} />
       </div>
+      <div id="timesheet-delegations-panel" role="tabpanel" aria-labelledby="timesheet-delegations-tab" hidden={tab !== 'delegations'} className="space-y-3">
+        <SelectDropdown
+          aria-label="Отдел для делегирования"
+          placeholder="Выберите отдел"
+          options={departments.map(department => ({ value: String(department.id), label: department.name }))}
+          value={String(delegationDepartment?.id ?? '')}
+          onChange={value => setDelegationDepartmentId(Number(value))}
+          className="max-w-64"
+        />
+        {visitedDelegations && delegationDepartment && (
+          <TimesheetDelegations key={delegationDepartment.id} departmentId={delegationDepartment.id} onChanged={() => setAuditRevision(value => value + 1)} />
+        )}
+      </div>
     </div>
   )
 }
 
-function TimesheetReview({ settingsRevision, journal }: { settingsRevision: number; journal: boolean }) {
+function TimesheetReview({ settingsRevision, journal, auditRevision }: { settingsRevision: number; journal: boolean; auditRevision: number }) {
   const now = new Date()
   const departments = useDepartmentsStore(s => s.departments)
   const [departmentId, setDepartmentId] = useState<number | null>(null)
@@ -238,7 +259,7 @@ function TimesheetReview({ settingsRevision, journal }: { settingsRevision: numb
       {loading ? (
         <p role="status" className="py-8 text-center text-sm text-muted-foreground">Загрузка табеля…</p>
       ) : currentSheet ? journal ? (
-        <TimesheetAuditLog key={currentSheet.id} sheetId={currentSheet.id} refreshKey={reload} />
+        <TimesheetAuditLog key={currentSheet.id} sheetId={currentSheet.id} refreshKey={reload + auditRevision} />
       ) : (
         <div className="space-y-4">
           {day?.status === 'submitted' && (

@@ -2758,6 +2758,17 @@ async function migrateTimesheetFeatures(db) {
       assigned_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
       PRIMARY KEY (department_id, user_id)
     );
+    CREATE TABLE IF NOT EXISTS timesheet_delegations (
+      id SERIAL PRIMARY KEY,
+      department_id INTEGER NOT NULL REFERENCES departments(id) ON DELETE CASCADE,
+      employee_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      assigned_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      start_date DATE NOT NULL,
+      end_date DATE NOT NULL,
+      CHECK (start_date <= end_date)
+    );
+    CREATE INDEX IF NOT EXISTS timesheet_delegations_employee ON timesheet_delegations(employee_id, department_id);
+    CREATE INDEX IF NOT EXISTS timesheet_delegations_department ON timesheet_delegations(department_id, end_date);
     CREATE TABLE IF NOT EXISTS timesheet_audit (
       id BIGSERIAL PRIMARY KEY,
       department_id INTEGER NOT NULL REFERENCES departments(id) ON DELETE CASCADE,

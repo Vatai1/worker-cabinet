@@ -205,3 +205,58 @@ test('UC-04: сотрудник не видит табель без назнач
   const response = await world.api.get(`${API}/timesheet/${sheet.id}/audit`, { headers: world.headers(world.users.worker.token) })
   expect(response.status()).toBe(403)
 })
+
+test('UC-05: HR вручную делегирует табель и отзывает назначение', async ({ page, browser, scenario }) => {
+  const { world, today, sheet, department, open } = scenario
+  const workerName = 'Почасовой Иван'
+  await open(page, 'mgr')
+  await expect(page.getByRole('region', { name: 'Табель за месяц' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Делегирование', exact: true })).toHaveCount(0)
+
+  await open(page, 'hr')
+  const employeesTab = page.getByRole('tab', { name: 'Сотрудники', exact: true })
+  const delegationTab = page.getByRole('tab', { name: 'Делегирование', exact: true })
+  const panel = page.getByRole('tabpanel', { name: 'Делегирование', exact: true })
+  await employeesTab.click()
+  await employeesTab.press('ArrowRight')
+  await expect(delegationTab).toBeFocused()
+  await expect(page.getByRole('region', { name: 'Табель за месяц' })).toBeHidden()
+  await chooseOption(panel.getByRole('combobox', { name: 'Отдел для делегирования' }), department)
+  await chooseOption(panel.getByRole('combobox', { name: 'Сотрудник для делегирования' }), workerName)
+  await panel.getByLabel('Дата начала', { exact: true }).fill(today)
+  await panel.getByLabel('Дата окончания', { exact: true }).fill(today)
+  const revoke = panel.getByRole('button', { name: `Отменить делегирование — ${workerName}` })
+
+  const workerPage = await browser.newPage()
+  try {
+    const sidebar = workerPage.locator('aside nav')
+    const management = sidebar.getByRole('button', { name: 'Управление', exact: true })
+    const timesheetLink = sidebar.getByRole('link', { name: 'Табель', exact: true })
+    await open(workerPage, 'worker', '/dashboard')
+    await expect(sidebar.getByRole('button', { name: 'Основное', exact: true })).toBeVisible()
+    await expect(management).toHaveCount(0)
+    await expect(timesheetLink).toHaveCount(0)
+
+    await panel.getByRole('button', { name: 'Делегировать', exact: true }).click()
+    await expect(revoke).toBeVisible()
+    await workerPage.reload()
+    await expect(management).toBeVisible()
+    if (await management.getAttribute('aria-expanded') === 'false') await management.click()
+    await expect(timesheetLink).toHaveAttribute('href', '/leader/timesheet')
+    await timesheetLink.click()
+    await expect(workerPage).toHaveURL(/\/leader\/timesheet$/)
+    await expect(workerPage.getByRole('button', { name: 'Отправить на проверку', exact: true })).toBeVisible()
+    await expect(workerPage.getByRole('tab', { name: 'Делегирование', exact: true })).toHaveCount(0)
+    await revoke.click()
+    await expect(revoke).toHaveCount(0)
+    expect((await world.call('GET', `/timesheet/${sheet.id}`, undefined, world.users.worker.token)).status).toBe(403)
+    await workerPage.reload()
+    await expect(workerPage).toHaveURL(/\/dashboard$/)
+    await expect(sidebar.getByRole('button', { name: 'Основное', exact: true })).toBeVisible()
+    await expect(timesheetLink).toHaveCount(0)
+    await page.getByRole('tab', { name: 'Журнал', exact: true }).click()
+    await expect(page.getByRole('region', { name: 'Журнал табеля' })).toContainText('Отмена делегирования табеля')
+  } finally {
+    await workerPage.close()
+  }
+})

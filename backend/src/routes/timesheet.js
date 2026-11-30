@@ -203,7 +203,7 @@ router.post('/auto-create', requirePermission('timesheet:manage'), asyncHandler(
  *   get:
  *     tags: [Timesheet]
  *     summary: Отделы текущего руководителя в активной организации
- *     description: Включает назначенные отделы пользователя с правом согласования табелей.
+ *     description: Включает постоянные назначения, действующее ручное делегирование и замещение на отпуске.
  *     security: [{ bearerAuth: [] }]
  *     responses:
  *       200: { description: '[{ id, name }]' }
@@ -719,10 +719,12 @@ router.put('/:id/days/:date/review', requirePermission('timesheet:manage'), asyn
         `SELECT u.id FROM users u JOIN user_organizations uo ON uo.user_id = u.id AND uo.org_id = $1 AND uo.is_active
          WHERE u.status <> 'inactive' AND (u.id = $3 OR u.id = $2
            OR EXISTS (SELECT 1 FROM timesheet_managers tm WHERE tm.department_id = $4 AND tm.user_id = u.id)
+           OR EXISTS (SELECT 1 FROM timesheet_delegations tdel WHERE tdel.department_id = $4 AND tdel.employee_id = u.id
+             AND $5::date BETWEEN tdel.start_date AND tdel.end_date)
            OR ((u.role = 'manager' OR uo.org_role = 'manager') AND COALESCE(uo.department_id, u.department_id) = $4
              AND NOT EXISTS (SELECT 1 FROM departments d WHERE d.organization_id = $1 AND d.manager_id = u.id)))
          ORDER BY (u.id = $3) DESC NULLS LAST, (u.id = $2) DESC NULLS LAST, u.id`,
-        [sheet.organization_id, day.submitted_by, sheet.manager_id, sheet.department_id]
+        [sheet.organization_id, day.submitted_by, sheet.manager_id, sheet.department_id, toLocalDateStr(new Date())]
       )
       const permitted = []
       for (const recipient of recipients) {
