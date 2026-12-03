@@ -43,7 +43,6 @@ export const test = base.extend<{ scenario: Scenario }>({
         if (await intro.isVisible()) await intro.click()
         if (role === 'hr') {
           await chooseOption(target.getByRole('combobox', { name: 'Отдел', exact: true }), department)
-          await expect(target.getByRole('combobox', { name: 'Версия табеля', exact: true })).toContainText(`Версия ${sheet.version} ·`)
         }
       }
       await world.loginPage(page, 'mgr')

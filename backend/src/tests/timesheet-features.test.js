@@ -136,12 +136,8 @@ describe('Перенос функций табеля', () => {
     const submitted = await call('POST', `/${sheet.id}/submit-today`, manager, { entries: marks })
     assert.equal(submitted.status, 200, JSON.stringify(submitted))
     assert.equal((await call('PUT', `/${sheet.id}/days/${today}/review`, hr, { status: 'approved', revision: 1 })).status, 200)
-    const created = await call('POST', `/${sheet.id}/versions`, hr, { number: '24-К' })
-    assert.equal(created.status, 201, JSON.stringify(created))
-    assert.equal(created.data.version, 2)
-    const next = await call('GET', `/${created.data.id}`, manager)
-    assert.equal(next.data.entries.find(e => e.employee_id === worker.id && e.date === today).minutes, 485)
-    assert.equal(next.data.days.find(d => d.date === today).status, 'returned')
+    assert.equal((await call('POST', `/${sheet.id}/versions`, hr, { number: '24-К' })).status, 404)
+    assert.equal((await call('GET', `/${sheet.id}`, manager)).data.entries.find(e => e.employee_id === worker.id && e.date === today).minutes, 485)
     assert.equal((await call('GET', `/${sheet.id}`, hr)).data.days.find(d => d.date === today).status, 'approved')
     const audit = await call('GET', `/${sheet.id}/audit`, manager)
     assert.ok(audit.data.some(e => e.action === 'Отметка' && e.data.after.minutes === 485))
@@ -152,7 +148,7 @@ describe('Перенос функций табеля', () => {
     assert.ok(book.worksheets[0].getRows(6, users.length).some(row => row.values.includes('8:05')))
   })
 
-  it('импорт создаёт отдельную версию только для известных номеров, без создания пользователей', async () => {
+  it('импорт создаёт табель с принятыми днями только для известных номеров, без создания пользователей', async () => {
     const book = new ExcelJS.Workbook(); const tab = book.addWorksheet('0504421')
     tab.getCell('T3').value = '24'; tab.getCell('AN6').value = '16.01.2026'; tab.getCell('AN9').value = 0
     tab.getCell('O6').value = 'за период с 1 по 15 января 2026 г.'
@@ -170,8 +166,11 @@ describe('Перенос функций табеля', () => {
     assert.equal(imported.status, 201, JSON.stringify(imported))
     const data = (await call('GET', `/${imported.data.id}`, hr)).data
     assert.equal(data.period, 'half'); assert.equal(data.days.length, 15)
+    assert.ok(data.days.every(day => day.status === 'approved'))
     assert.equal(data.entries.find(e => e.date === '2026-01-15').minutes, 450)
     assert.equal(Number((await query('SELECT COUNT(*) AS count FROM users')).rows[0].count), count)
+    const pending = await call('GET', '/days/submitted', hr)
+    assert.ok(!pending.data.some(day => day.timesheet_id === imported.data.id))
     assert.equal((await call('PUT', `/${data.id}/entries`, manager, [{ employee_id: worker.id, date: '2026-01-15', code: 'НН' }])).status, 409)
   })
 
@@ -234,17 +233,14 @@ describe('Перенос функций табеля', () => {
       assert.deepEqual(employeeSettings.staff_numbers, [staffNumber, secondNumber])
       assert.equal(employeeSettings.hourly, true)
       assert.deepEqual(imported.data.sheets.map(item => item.department_id), [dept, otherDept.id])
-      const { data: pending } = await call('GET', '/days/submitted', hr)
-      assert.ok(pending.every(day => !imported.data.sheets.some(item => item.id === day.timesheet_id)))
       const { data } = await call('GET', `/${imported.data.sheets[1].id}`, hr)
-      assert.deepEqual(data.days.map(day => day.date), ['2020-11-05', '2020-11-03'])
+      assert.equal(data.days.length, 3)
       assert.ok(data.days.every(day => day.status === 'approved' && day.employee_ids.length === 1 && day.employee_ids[0] === other.id && day.staff_rows.length === 2))
-      const { code: blankDayCode, is_automatic: blankDayAutomatic } = data.entries.find(entry => entry.staff_number === staffNumber && entry.date === '2020-11-02')
-      assert.equal(blankDayCode, 'О')
-      assert.equal(blankDayAutomatic, true)
-      const { code, minutes } = data.entries.find(entry => entry.staff_number === staffNumber && entry.date === '2020-11-03')
-      assert.equal(code, 'Я')
-      assert.equal(minutes, 480)
+      const entries = data.entries.filter(entry => entry.staff_number === staffNumber && ['2020-11-02', '2020-11-03'].includes(entry.date))
+      assert.deepEqual(entries.map(({ date, code, minutes }) => ({ date, code, minutes })), [
+        { date: '2020-11-02', code: null, minutes: null },
+        { date: '2020-11-03', code: 'Я', minutes: 480 },
+      ])
       assert.equal(data.entries.find(entry => entry.staff_number === secondNumber && entry.date === '2020-11-03').code, 'НН')
       const { data: report } = await call('GET', '/report?date=2020-11-03', hr)
       assert.deepEqual(report.filter(item => item.id === other.id).map(item => item.marks), [[
@@ -262,21 +258,14 @@ describe('Перенос функций табеля', () => {
       assert.equal((await call('PUT', '/employees/settings', hr, [{ employee_id: other.id, staff_numbers: [staffNumber] }])).status, 200)
       const historical = (await call('GET', `/${data.id}`, hr)).data
       assert.ok(historical.employees.some(employee => employee.id === other.id && employee.staff_number === secondNumber))
-      const next = await call('POST', `/${data.id}/versions`, hr, { number: 'Корректировка' })
-      assert.equal(next.status, 201, JSON.stringify(next))
-      const correction = (await call('GET', `/${next.data.id}`, hr)).data
-      assert.ok(correction.days.every(day => day.staff_rows.length === 2 && day.status === 'returned'))
-      const correctedDate = '2020-11-05'
-      const edit = { employee_id: other.id, date: correctedDate, code: 'Я', minutes: 90 }
-      assert.equal((await call('PUT', `/${correction.id}/entries`, manager, [edit])).status, 400)
-      const submitted = await call('POST', `/${correction.id}/days/${correctedDate}/submit`, manager, {
-        entries: [{ ...edit, staff_number: secondNumber }],
-      })
-      assert.equal(submitted.status, 200, JSON.stringify(submitted))
-      assert.equal((await call('PUT', `/${correction.id}/days/${correctedDate}/review`, hr, { status: 'approved', revision: submitted.data.revision })).status, 200)
-      const approved = (await call('GET', `/${correction.id}`, hr)).data
-      assert.equal(approved.entries.find(entry => entry.date === correctedDate && entry.staff_number === staffNumber).minutes, 360)
-      assert.equal(approved.entries.find(entry => entry.date === correctedDate && entry.staff_number === secondNumber).minutes, 90)
+      tab.getCell('L17').value = 7
+      const reimport = await upload()
+      assert.equal(reimport.status, 201, JSON.stringify(reimport))
+      assert.equal(reimport.data.sheets.find(item => item.department_id === otherDept.id).id, data.id)
+      assert.equal(Number((await query('SELECT COUNT(*) AS count FROM timesheets WHERE department_id = $1 AND year = 2020 AND month = 11', [otherDept.id])).rows[0].count), 1)
+      const actualized = (await call('GET', `/${data.id}`, hr)).data
+      assert.ok(actualized.days.every(day => day.status === 'approved'))
+      assert.equal(actualized.entries.find(entry => entry.date === '2020-11-05' && entry.staff_number === staffNumber).minutes, 420)
     } finally {
       await query('DELETE FROM timesheets WHERE department_id = $1', [otherDept.id])
       await query('DELETE FROM vacation_requests WHERE user_id = $1', [other.id])
@@ -326,19 +315,6 @@ describe('Перенос функций табеля', () => {
     assert.equal(updated.find(item => item.id === outsider.id).staff_number, null)
   })
 
-  it('новая версия старого утверждённого месяца сохраняет состав и открывает скопированные даты для исправлений', async () => {
-    const { rows: [legacy] } = await query("INSERT INTO timesheets(department_id,organization_id,year,month,status) VALUES ($1,1,2020,3,'approved') RETURNING id", [dept])
-    await query("INSERT INTO timesheet_entries(timesheet_id,employee_id,date,code,minutes,organization_id) VALUES ($1,$2,'2020-03-02','Я',480,1)", [legacy.id, worker.id])
-    const created = await call('POST', `/${legacy.id}/versions`, hr, { number: '25', document_date: '2026-11-18', kind: 'correction', period: 'half' })
-    assert.equal(created.status, 201, JSON.stringify(created))
-    assert.equal(created.data.period, 'half')
-    assert.equal(created.data.document_date, '2026-11-18')
-    const details = (await call('GET', `/${created.data.id}`, manager)).data
-    assert.deepEqual(details.days.find(day => day.date === '2020-03-02').employee_ids, [worker.id])
-    assert.equal(details.entries.find(mark => mark.date === '2020-03-02').minutes, 480)
-    assert.equal((await call('PUT', `/${created.data.id}/entries`, manager, [{ employee_id: worker.id, date: '2020-03-02', code: 'НН' }])).status, 200)
-  })
-
   it('журнал отдаёт предыдущие события без пропусков и повторов, курсор и чужой доступ проверяются', async () => {
     await query(`INSERT INTO timesheet_audit(department_id,timesheet_id,actor_id,action,data)
       SELECT $1,$2,$3,'Проверка истории',jsonb_build_object('reason',n) FROM generate_series(1,105) AS n`, [dept, sheet.id, hr.id])
@@ -358,18 +334,30 @@ describe('Перенос функций табеля', () => {
     assert.equal((await call('GET', `/${sheet.id}/audit`, outsider)).status, 403)
   })
 
-  it('напоминания по почте: время, выключатель, закрытые дни и отсутствие дублей', async () => {
-    await query("UPDATE system_settings SET value = CASE key WHEN 'timesheet_reminder_enabled' THEN 'true' ELSE '10:17' END WHERE key LIKE 'timesheet_reminder_%'")
-    const date = new Date(`${today}T10:17:00`)
-    assert.equal(await runTimesheetReminderJob(new Date(`${today}T10:16:00`)), 0)
-    assert.ok(await runTimesheetReminderJob(date) >= 1)
-    assert.equal(await runTimesheetReminderJob(date), 0)
-    const { rows: [notice] } = await query("SELECT * FROM notification_queue WHERE user_id=$1 AND type='timesheet_reminder'", [manager.id])
-    assert.equal(notice.channel, 'email')
-    const rendered = renderEmail(notice)
-    assert.match(rendered.subject, /табель/)
-    assert.match(rendered.text, /ещё не отправлен/)
-    await query("UPDATE system_settings SET value='false' WHERE key='timesheet_reminder_enabled'")
-    assert.equal(await runTimesheetReminderJob(date), 0)
+  it('напоминания по почте: догоняющее окно, выключатель, закрытые дни и отсутствие дублей', async () => {
+    const { rows: [reminderDept] } = await query('INSERT INTO departments (name, organization_id) VALUES ($1,1) RETURNING id', [`Напоминания ${stamp}`])
+    const originalEmail = (await query('SELECT email FROM users WHERE id = $1', [manager.id])).rows[0].email
+    await query('UPDATE departments SET manager_id = $1 WHERE id = $2', [manager.id, reminderDept.id])
+    await query('UPDATE users SET email = $2 WHERE id = $1', [manager.id, `remind-${stamp}@ts-features.invalid`])
+    try {
+      await query("UPDATE system_settings SET value = CASE key WHEN 'timesheet_reminder_enabled' THEN 'true' ELSE '10:17' END WHERE key LIKE 'timesheet_reminder_%'")
+      assert.equal(await runTimesheetReminderJob(new Date(`${today}T10:16:00`)), 0)
+      assert.ok(await runTimesheetReminderJob(new Date(`${today}T10:19:00`)) >= 1)
+      assert.equal(await runTimesheetReminderJob(new Date(`${today}T10:20:00`)), 0)
+      const { rows: [notice] } = await query("SELECT * FROM notification_queue WHERE user_id=$1 AND type='timesheet_reminder' ORDER BY id DESC LIMIT 1", [manager.id])
+      assert.equal(notice.channel, 'email')
+      const rendered = renderEmail(notice)
+      assert.match(rendered.subject, /табель/)
+      assert.match(rendered.text, /ещё не отправлен/)
+      await query("UPDATE system_settings SET value='false' WHERE key='timesheet_reminder_enabled'")
+      assert.equal(await runTimesheetReminderJob(new Date(`${today}T10:25:00`)), 0)
+    } finally {
+      await query('UPDATE users SET email = $2 WHERE id = $1', [manager.id, originalEmail])
+      await query('DELETE FROM timesheets WHERE department_id = $1', [reminderDept.id])
+      await query('UPDATE departments SET manager_id = NULL WHERE id = $1', [reminderDept.id])
+      await query('DELETE FROM timesheet_reminder_deliveries WHERE user_id = $1', [manager.id])
+      await query("DELETE FROM notification_queue WHERE user_id = $1 AND type = 'timesheet_reminder'", [manager.id])
+      await query('DELETE FROM departments WHERE id = $1', [reminderDept.id])
+    }
   })
 })

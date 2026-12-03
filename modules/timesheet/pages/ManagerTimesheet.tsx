@@ -8,7 +8,7 @@ import { SelectDropdown } from '@/shared/components/ui/SelectDropdown'
 import { Sparkles, Users } from 'lucide-react'
 import { getErrorMessage, formatDate } from '@/shared/lib/utils'
 import { ApiError, apiGet, apiPost } from '@/shared/lib/apiClient'
-import type { Timesheet, TimesheetDetails } from '@/shared/components/timesheet/TimesheetGrid'
+import type { TimesheetDetails } from '@/shared/components/timesheet/TimesheetGrid'
 
 const MONTH_NAMES = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь']
 const MONTH_OPTIONS = MONTH_NAMES.map((label, index) => ({ value: String(index + 1), label }))
@@ -17,7 +17,6 @@ export function ManagerTimesheet() {
   const [params] = useSearchParams()
   const { key: navigationKey } = useLocation()
   const linkedDate = params.get('date') ?? ''
-  const linkedVersion = Number(params.get('timesheetId'))
   const linkedDepartment = Number(params.get('departmentId'))
   const now = new Date()
   const [year, setYear] = useState(now.getFullYear())
@@ -26,8 +25,6 @@ export function ManagerTimesheet() {
   const [departments, setDepartments] = useState<{ id: number; name: string }[]>([])
   const [selectedDate, setSelectedDate] = useState('')
   const [sheet, setSheet] = useState<TimesheetDetails | null>(null)
-  const [versions, setVersions] = useState<Timesheet[]>([])
-  const [selectedVersion, setSelectedVersion] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
@@ -48,7 +45,6 @@ export function ManagerTimesheet() {
           return
         }
         setDepartmentId(linked?.id ?? list[0]?.id ?? null)
-        if (linkedVersion) setSelectedVersion(linkedVersion)
         if (linked && /^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(linkedDate)) {
           setYear(Number(linkedDate.slice(0, 4)))
           setMonth(Number(linkedDate.slice(5, 7)))
@@ -63,7 +59,7 @@ export function ManagerTimesheet() {
         setLoading(false)
       })
     return () => { active = false }
-  }, [linkedDate, linkedDepartment, linkedVersion, navigationKey])
+  }, [linkedDate, linkedDepartment, navigationKey])
 
   useEffect(() => {
     if (!departmentId) return
@@ -74,22 +70,18 @@ export function ManagerTimesheet() {
     setSheet(null)
     async function load() {
       try {
-        let list = await apiGet<Timesheet[]>(listPath)
-        if (!active) return
-        let found = list.find(item => item.id === selectedVersion) ?? list[0]
+        let found = (await apiGet<{ id: number }[]>(listPath))[0]
         if (!active) return
         if (!found) {
           try {
-            found = await apiPost<Timesheet>('/timesheet', { department_id: departmentId, year, month })
+            found = await apiPost<{ id: number }>('/timesheet', { department_id: departmentId, year, month })
           } catch (err) {
             if (!(err instanceof ApiError) || err.status !== 409) throw err
-            const [existing] = await apiGet<Timesheet[]>(listPath)
+            const [existing] = await apiGet<{ id: number }[]>(listPath)
             if (!existing) throw err
             found = existing
           }
         }
-        if (found && !list.some(item => item.id === found.id)) list = [found, ...list]
-        setVersions(list)
         const data = await apiGet<TimesheetDetails>(`/timesheet/${found.id}`)
         if (active) setSheet(data)
       } catch (err) {
@@ -100,7 +92,7 @@ export function ManagerTimesheet() {
     }
     load()
     return () => { active = false }
-  }, [departmentId, year, month, reload, selectedVersion])
+  }, [departmentId, year, month, reload])
 
   const currentSheet = sheet?.department_id === departmentId && sheet.year === year && sheet.month === month ? sheet : null
   const today = currentSheet?.today.startsWith(`${year}-${String(month).padStart(2, '0')}-`) && (currentSheet.period !== 'half' || Number(currentSheet.today.slice(-2)) <= 15) ? currentSheet.today : ''
@@ -169,7 +161,12 @@ export function ManagerTimesheet() {
           </div>
           {day?.status === 'returned' && <p role="status" className="whitespace-pre-wrap rounded-lg bg-amber-500/10 p-3 text-sm">HR вернул табель на доработку. {day.reason}</p>}
           <TimesheetGrid key={`${currentSheet.id}:${date}`} sheet={currentSheet} selectedDate={date} editable={editable} onSaved={() => setReload(value => value + 1)} />
-          <TimesheetTools sheet={currentSheet} versions={versions} departmentId={departmentId} onSelect={setSelectedVersion} onChanged={() => setReload(value => value + 1)} />
+          <TimesheetTools sheet={currentSheet} departmentId={departmentId} onChanged={(_id, importedYear, importedMonth, importedDepartment) => {
+            if (importedYear) setYear(importedYear)
+            if (importedMonth) setMonth(importedMonth)
+            if (importedDepartment) setDepartmentId(importedDepartment)
+            setReload(value => value + 1)
+          }} />
           <TimesheetLegend />
         </div>
       ) : !error && <p className="text-sm text-muted-foreground">За вами не закреплены подразделения.</p>}

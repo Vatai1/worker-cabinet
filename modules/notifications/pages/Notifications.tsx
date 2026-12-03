@@ -11,7 +11,7 @@ import { formatDateTime, getErrorMessage, cn } from '@/shared/lib/utils'
 import { PageBanner, BannerPill } from '@/shared/components/PageBanner'
 import { useAuthStore } from '@/core/auth/store/authStore'
 import { openNotification } from '@/shared/lib/notificationClick'
-import { getNotificationBody } from '@/shared/lib/notificationCopy'
+import { getNotificationBody, getNotificationTitle } from '@/shared/lib/notificationCopy'
 import {
   type NotificationItem as Notification,
   fetchMyNotifications, fetchUnreadCount as fetchUnreadCountApi, markAllNotificationsRead,
@@ -166,7 +166,7 @@ export function Notifications() {
                 const Icon = meta.icon
                 const label = TYPE_LABELS[n.type] || n.type
                 const data = n.data || {}
-                const title = (data.subject as string) || (data.title as string) || label
+                const title = getNotificationTitle(data, label)
                 const message = getNotificationBody(n.type, data)
                 const imageUrls = (data.imageUrls as string[]) || []
 
@@ -188,7 +188,7 @@ export function Notifications() {
                         {isUnread && <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />}
                       </div>
                       {message && (
-                        <p className={cn('mt-0.5 text-sm text-muted-foreground', n.type === 'bug_report_reply' ? 'whitespace-pre-wrap break-words' : 'truncate')}>{message}</p>
+                        <p className={cn('mt-0.5 text-sm text-muted-foreground', n.type === 'bug_report_reply' || data.notificationCopy ? 'whitespace-pre-wrap break-words' : 'truncate')}>{message}</p>
                       )}
                       {imageUrls.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-2">

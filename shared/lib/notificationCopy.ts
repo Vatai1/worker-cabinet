@@ -5,6 +5,8 @@ const STATUS_LABELS: Record<string, string> = {
 
 export function getNotificationBody(type: string, data: Record<string, unknown>): string {
   const d = data || {}
+  const copy = d.notificationCopy as { body?: unknown } | undefined
+  if (typeof copy?.body === 'string') return copy.body
   if (typeof d.message === 'string' && d.message) return d.message
 
   switch (type) {
@@ -27,4 +29,9 @@ export function getNotificationBody(type: string, data: Record<string, unknown>)
     default:
       return ''
   }
+}
+
+export function getNotificationTitle(data: Record<string, unknown>, fallback: string): string {
+  const copy = data.notificationCopy as { title?: unknown } | undefined
+  return typeof copy?.title === 'string' ? copy.title : (data.subject as string) || (data.title as string) || fallback
 }

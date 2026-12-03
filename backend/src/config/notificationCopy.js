@@ -40,6 +40,7 @@ function buildBody(type, data) {
 }
 
 export function getPushCopy(type, data) {
+  if (data?.notificationCopy) return data.notificationCopy
   const title = (data && (data.subject || data.title)) || TYPE_LABELS[type] || type
   const body = buildBody(type, data)
   return { title, body }

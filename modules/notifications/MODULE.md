@@ -42,6 +42,8 @@ modules/notifications/
 
 - Уведомления создаются другими модулями через таблицу `notification_queue`
 - Доставку (почта, push) выполняет воркер `backend/src/worker.js` — отдельный процесс на образе бэкенда; очередь — таблица `notification_queue`
+- Содержание уведомлений (заголовок/текст с переменными `{{имя}}`) настраивает суперадминистратор в «Настройки системы → Уведомления» (`/admin/global?tab=notification-templates`) — студия `core/admin/components/notifications/` с редактированием прямо в живом письме, автодополнением переменных и демо-данными. API: `GET/PUT /admin/notification-templates`, `POST /admin/notification-templates/preview` (с `data-editable`-зонами и параметром `sample`)
+- Календари в письмах (замещение на отпуске и другие) отмечают нерабочими выходные, праздники и переносы из таблицы `calendar_holidays` (тот же производственный календарь, что в отпусках; кэш в памяти на 10 минут — `preloadWorkingCalendar`)
 
 ## Зависимости
 
@@ -52,3 +54,4 @@ modules/notifications/
 
 **Backend**:
 - Таблица `notification_queue` (популируется другими сервисами)
+- Таблица `modules` (settings.contentTemplates хранит кастомные шаблоны)

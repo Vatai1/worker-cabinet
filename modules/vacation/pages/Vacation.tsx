@@ -1078,6 +1078,34 @@ export function Vacation() {
         </div>
       )}
 
+      <div className="flex flex-col items-center gap-2 rounded-2xl bg-primary px-5 py-5 text-center shadow-lg shadow-primary/20 sm:flex-row sm:justify-center sm:gap-6">
+        <div className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-wide text-primary-foreground/80">
+          <CalendarIcon className="h-4 w-4" />
+          Вы просматриваете отпуска за год
+        </div>
+        <div className="flex items-center gap-5">
+          <button
+            type="button"
+            onClick={handlePrevYear}
+            aria-label="Предыдущий год"
+            disabled={year <= minCalendarYear}
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-primary-foreground/80 transition-colors hover:bg-primary-foreground/15 hover:text-primary-foreground disabled:opacity-30 disabled:hover:bg-transparent"
+          >
+            <ChevronLeft className="h-6 w-6" />
+          </button>
+          <span className="min-w-[110px] text-center text-4xl font-extrabold tabular-nums text-primary-foreground">{year}</span>
+          <button
+            type="button"
+            onClick={handleNextYear}
+            aria-label="Следующий год"
+            disabled={year >= maxCalendarYear}
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-primary-foreground/80 transition-colors hover:bg-primary-foreground/15 hover:text-primary-foreground disabled:opacity-30 disabled:hover:bg-transparent"
+          >
+            <ChevronRight className="h-6 w-6" />
+          </button>
+        </div>
+      </div>
+
       <div className="flex flex-wrap gap-1.5 border-b border-border pb-3">
         {tabs.map((tab) => (
           <button
@@ -1104,32 +1132,6 @@ export function Vacation() {
 
       {activeTab === 'mine' && (
         <div className="space-y-6">
-          <div className="flex flex-col items-center gap-2 rounded-2xl bg-primary px-5 py-5 text-center shadow-lg shadow-primary/20 sm:flex-row sm:justify-center sm:gap-6">
-            <div className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-wide text-primary-foreground/80">
-              <CalendarIcon className="h-4 w-4" />
-              Вы просматриваете отпуска за год
-            </div>
-            <div className="flex items-center gap-5">
-              <button
-                type="button"
-                onClick={handlePrevYear}
-                disabled={year <= minCalendarYear}
-                className="flex h-10 w-10 items-center justify-center rounded-xl text-primary-foreground/80 transition-colors hover:bg-primary-foreground/15 hover:text-primary-foreground disabled:opacity-30 disabled:hover:bg-transparent"
-              >
-                <ChevronLeft className="h-6 w-6" />
-              </button>
-              <span className="min-w-[110px] text-center text-4xl font-extrabold tabular-nums text-primary-foreground">{year}</span>
-              <button
-                type="button"
-                onClick={handleNextYear}
-                disabled={year >= maxCalendarYear}
-                className="flex h-10 w-10 items-center justify-center rounded-xl text-primary-foreground/80 transition-colors hover:bg-primary-foreground/15 hover:text-primary-foreground disabled:opacity-30 disabled:hover:bg-transparent"
-              >
-                <ChevronRight className="h-6 w-6" />
-              </button>
-            </div>
-          </div>
-
           {noVacationMembership && (
             <p className="text-sm text-muted-foreground">Вы не числитесь сотрудником выбранной организации</p>
           )}

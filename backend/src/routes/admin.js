@@ -15,7 +15,11 @@ import { createRequire } from 'module'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { requirePermission, invalidatePermissionCache } from '../lib/permissions.js'
-import { deliveryStats, retryFailedEmails, clearEmailQueue } from '../lib/notificationDelivery.js'
+import { deliveryStats, retryFailedEmails, clearEmailQueue, setEmailDeliveryPaused } from '../lib/notificationDelivery.js'
+import { listEmailLog } from '../lib/notificationEmailLog.js'
+import { listNotificationTemplates, mergeNotificationSample, validateNotificationTemplate } from '../config/notificationTemplates.js'
+import { preloadWorkingCalendar } from '../lib/workingCalendar.js'
+import { renderEmail } from '../lib/notificationEmail.js'
 
 const require = createRequire(import.meta.url)
 const pkg = require('../../package.json')
@@ -906,7 +910,7 @@ router.get('/users/export', asyncHandler(async (req, res) => {
  *   get:
  *     tags: [Admin]
  *     summary: Состояние доставки уведомлений
- *     description: 'email_pending — письма в очереди, email_failed — окончательно не доставленные, email_sent_24h — отправлено за сутки, push_pending — push в очереди, oldest_pending_seconds — возраст самого старого письма в очереди, mail_configured — задан ли SMTP'
+ *     description: 'email_pending — письма в очереди, email_failed — окончательно не доставленные, email_sent_24h — отправлено за сутки, push_pending — push в очереди, oldest_pending_seconds — возраст самого старого письма в очереди, mail_configured — задан ли SMTP, email_paused — рассылка писем остановлена для всех учреждений'
  *     security: [{ bearerAuth: [] }]
  *     responses:
  *       200: { description: Статистика }
@@ -948,6 +952,91 @@ router.post('/notifications/retry-failed', requirePermission('admin:settings'), 
  */
 router.post('/notifications/clear-email-queue', requirePermission('admin:settings'), asyncHandler(async (req, res) => {
   res.json({ cancelled: await clearEmailQueue() })
+}))
+
+/**
+ * @swagger
+ * /admin/notifications/email-delivery:
+ *   patch:
+ *     tags: [Admin]
+ *     summary: Остановить или начать рассылку писем во всех учреждениях
+ *     description: 'Только суперадминистратор. paused=true сохраняет письма в очереди; paused=false возобновляет отправку. Текущее письмо может завершить отправку. Уведомления в кабинете и push продолжают работать. Состояние хранится в PostgreSQL.'
+ *     security: [{ bearerAuth: [] }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [paused]
+ *             properties:
+ *               paused: { type: boolean }
+ *     responses:
+ *       200:
+ *         description: Состояние рассылки сохранено
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 email_paused: { type: boolean }
+ *       400: { description: Требуется логическое значение paused }
+ *       401: { description: Требуется авторизация }
+ *       403: { description: Требуется роль суперадминистратора }
+ *       404: { description: Модуль уведомлений не найден }
+ * /admin/notifications/emails:
+ *   get:
+ *     tags: [Admin]
+ *     summary: Журнал писем всех учреждений
+ *     description: 'Только суперадминистратор. Одна строка на письмо с текущим статусом, последней попыткой и ошибкой. Для новых попыток сохраняются фактический адрес, тема и идентификатор SMTP. Для старых писем без сохранённого адреса используется текущая почта сотрудника.'
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+ *       - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+ *       - { name: status, in: query, schema: { type: string, enum: [pending, processing, sent, failed, cancelled] } }
+ *       - { name: search, in: query, description: Поиск по получателю и сохранённой теме письма, schema: { type: string, maxLength: 200 } }
+ *     responses:
+ *       200:
+ *         description: Страница журнала писем
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 total: { type: integer }
+ *                 page: { type: integer }
+ *                 limit: { type: integer }
+ *                 emails:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id: { type: integer }
+ *                       type: { type: string }
+ *                       recipient: { type: string, nullable: true }
+ *                       recipient_name: { type: string }
+ *                       subject: { type: string }
+ *                       status: { type: string, enum: [pending, processing, sent, failed, cancelled] }
+ *                       attempts: { type: integer }
+ *                       error: { type: string, nullable: true }
+ *                       created_at: { type: string, format: date-time }
+ *                       sent_at: { type: string, format: date-time, nullable: true }
+ *                       next_attempt_at: { type: string, format: date-time, nullable: true }
+ *                       email_last_attempt_at: { type: string, format: date-time, nullable: true }
+ *                       email_message_id: { type: string, nullable: true }
+ *       400: { description: Некорректные фильтры или параметры страницы }
+ *       401: { description: Требуется авторизация }
+ *       403: { description: Требуется роль суперадминистратора }
+ */
+router.patch('/notifications/email-delivery', authorizeGlobalRoles('superadmin'), requirePermission('admin:settings'), asyncHandler(async (req, res) => {
+  if (typeof req.body?.paused !== 'boolean') throw new ValidationError('Укажите логическое значение paused')
+  const state = await setEmailDeliveryPaused(req.body.paused)
+  await logAudit(req.user.id, personName(req.user), req.body.paused ? 'email_delivery_pause' : 'email_delivery_resume', 'module', 'notifications', state, req.ip, req.realUser?.id ?? null)
+  res.json(state)
+}))
+
+router.get('/notifications/emails', authorizeGlobalRoles('superadmin'), requirePermission('admin:settings'), asyncHandler(async (req, res) => {
+  res.json(await listEmailLog(req.query))
 }))
 
 /**
@@ -1961,6 +2050,14 @@ router.get('/modules/:id/settings', asyncHandler(async (req, res) => {
  *           schema:
  *             type: object
  *             description: Произвольные настройки модуля (JSONB)
+ *             properties:
+ *               contentTemplates:
+ *                 readOnly: true
+ *                 description: 'Содержание уведомлений меняется только через /admin/notification-templates/{type}'
+ *               emailDeliveryPaused:
+ *                 type: boolean
+ *                 readOnly: true
+ *                 description: 'Рассылка управляется только через /admin/notifications/email-delivery'
  *     responses:
  *       200:
  *         description: 'Настройки обновлены. В аудит логируются только измененные ключи'
@@ -1974,6 +2071,11 @@ router.patch('/modules/:id/settings', asyncHandler(async (req, res) => {
 
   const oldSettings = globalRes.rows[0].settings || {}
   let settingsToSave = req.body
+
+  if (id === 'notifications') {
+    const { contentTemplates, emailDeliveryPaused, ...otherSettings } = settingsToSave
+    settingsToSave = otherSettings
+  }
 
   if (id === 'auth' && keycloakConfig.enabled) {
     const KC_STRIPPED_KEYS = [
@@ -1991,7 +2093,10 @@ router.patch('/modules/:id/settings', asyncHandler(async (req, res) => {
 
   if (isSuperadmin) {
     const result = await query(
-      'UPDATE modules SET settings = $1, updated_at = NOW() WHERE code = $2 RETURNING settings',
+      `UPDATE modules SET settings = $1::jsonb || CASE WHEN code = 'notifications'
+         THEN jsonb_build_object('contentTemplates', COALESCE(settings->'contentTemplates', '{}'::jsonb),
+           'emailDeliveryPaused', COALESCE(settings->'emailDeliveryPaused', 'false'::jsonb))
+         ELSE '{}'::jsonb END, updated_at = NOW() WHERE code = $2 RETURNING settings`,
       [JSON.stringify(settingsToSave), id]
     )
     const changed = {}
@@ -2030,6 +2135,147 @@ router.patch('/modules/:id/settings', asyncHandler(async (req, res) => {
       }).catch((err) => console.error('[KC] syncKcSessionSettings:', err.message))
     }
   }
+}))
+
+/**
+ * @swagger
+ * /admin/notification-templates:
+ *   get:
+ *     tags: [Admin]
+ *     summary: Содержание системных уведомлений для всех учреждений
+ *     description: 'Доступно только суперадминистратору. Рассылки редактируются при создании рассылки. Изменения шаблонов применяются к новым уведомлениям в кабинете, письмах и push.'
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200:
+ *         description: Шаблоны, стандартные значения, доступные переменные и данные предпросмотра
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   type: { type: string }
+ *                   name: { type: string }
+ *                   variables:
+ *                     type: array
+ *                     items:
+ *                       type: object
+ *                       properties:
+ *                         key: { type: string }
+ *                         label: { type: string }
+ *                   defaults:
+ *                     type: object
+ *                     properties:
+ *                       title: { type: string }
+ *                       body: { type: string }
+ *                   template:
+ *                     type: object
+ *                     nullable: true
+ *                     properties:
+ *                       title: { type: string }
+ *                       body: { type: string }
+ *                   sample: { type: object, additionalProperties: { type: string } }
+ *       401:
+ *         description: Требуется авторизация
+ *       403:
+ *         description: Требуется роль суперадминистратора
+ *       404:
+ *         description: Модуль уведомлений не найден
+ * /admin/notification-templates/{type}:
+ *   put:
+ *     tags: [Admin]
+ *     summary: Сохранить или сбросить содержание уведомления
+ *     description: 'Доступно только суперадминистратору. template=null восстанавливает стандартную обработку. Ссылки перехода сохраняются автоматически. Поддерживаются только переменные из GET /admin/notification-templates.'
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - { name: type, in: path, required: true, schema: { type: string } }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [template]
+ *             properties:
+ *               template:
+ *                 type: object
+ *                 nullable: true
+ *                 required: [title, body]
+ *                 additionalProperties: false
+ *                 properties:
+ *                   title: { type: string, minLength: 1, maxLength: 200 }
+ *                   body: { type: string, minLength: 1, maxLength: 5000 }
+ *     responses:
+ *       200:
+ *         description: Актуальный список шаблонов в формате GET /admin/notification-templates
+ *       400:
+ *         description: Некорректный шаблон, неизвестный тип или переменная
+ *       401:
+ *         description: Требуется авторизация
+ *       403:
+ *         description: Требуется роль суперадминистратора
+ *       404:
+ *         description: Модуль уведомлений не найден
+ */
+router.get('/notification-templates', authorizeGlobalRoles('superadmin'), requirePermission('admin:settings'), asyncHandler(async (req, res) => {
+  const result = await query("SELECT settings FROM modules WHERE code = 'notifications'")
+  if (!result.rows.length) throw new NotFoundError('Модуль уведомлений не найден')
+  res.json(listNotificationTemplates(result.rows[0].settings?.contentTemplates))
+}))
+
+/**
+ * @swagger
+ * /admin/notification-templates/preview:
+ *   post:
+ *     tags: [Admin]
+ *     summary: Предпросмотр письма уведомления по черновику шаблона
+ *     description: 'Доступно только суперадминистратору. Рендерит письмо в актуальном дизайне без сохранения: переменные в заголовке и тексте остаются как есть ({{имя}}), редактируемые зоны помечены data-editable, остальные блоки заполняются демо-данными. Необязательный sample переопределяет демо-данные (только известные ключи, строки до 500 символов).'
+ *     security: [{ bearerAuth: [] }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [type, title, body]
+ *             properties:
+ *               type: { type: string }
+ *               title: { type: string, maxLength: 500 }
+ *               body: { type: string, maxLength: 10000 }
+ *               sample: { type: object, additionalProperties: { type: string } }
+ *     responses:
+ *       200:
+ *         description: 'Тема, HTML и текстовая версия письма с сырыми переменными и итоговые демо-данные: { subject, html, text, sample }'
+ *       400: { description: Неизвестный тип, некорректные поля или демо-данные }
+ *       401: { description: Требуется авторизация }
+ *       403: { description: Требуется роль суперадминистратора }
+ */
+router.post('/notification-templates/preview', authorizeGlobalRoles('superadmin'), requirePermission('admin:settings'), asyncHandler(async (req, res) => {
+  const { type, title, body, sample } = req.body ?? {}
+  const mergedSample = mergeNotificationSample(type, sample)
+  if (typeof title !== 'string' || typeof body !== 'string' || !title.trim() || !body.trim() || title.length > 500 || body.length > 10000) {
+    throw new ValidationError('Укажите заголовок и текст уведомления')
+  }
+  await preloadWorkingCalendar()
+  const data = { ...mergedSample, status: 'approved', notificationCopy: { title, body } }
+  const email = renderEmail({ type, data, user_id: null, preview: true })
+  res.json({ subject: email.subject, html: email.html, text: email.text, sample: mergedSample })
+}))
+
+router.put('/notification-templates/:type', authorizeGlobalRoles('superadmin'), requirePermission('admin:settings'), asyncHandler(async (req, res) => {
+  const { type } = req.params
+  const template = validateNotificationTemplate(type, req.body?.template)
+  const result = await query(
+    `UPDATE modules SET settings = jsonb_set(COALESCE(settings, '{}'::jsonb), '{contentTemplates}',
+       COALESCE(settings->'contentTemplates', '{}'::jsonb) || $1::jsonb), updated_at = NOW()
+     WHERE code = 'notifications' RETURNING id, settings`,
+    [JSON.stringify({ [type]: template })]
+  )
+  if (!result.rows.length) throw new NotFoundError('Модуль уведомлений не найден')
+  await logAudit(req.user.id, personName(req.user), 'notification_template_update', 'module', String(result.rows[0].id),
+    { type, template, scope: 'global' }, req.ip, req.realUser?.id ?? null)
+  res.json(listNotificationTemplates(result.rows[0].settings?.contentTemplates))
 }))
 
 router.put('/modules/:code/override', requirePermission('admin:settings'), asyncHandler(async (req, res) => {

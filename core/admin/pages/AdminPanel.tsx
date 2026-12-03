@@ -7,7 +7,7 @@ import { API_BASE_URL } from '@/shared/lib/api'
 import { useModulesStore } from '@/shared/store/modulesStore'
 import { useOrgStore } from '@/shared/store/orgStore'
 import { PageBanner, BannerPill } from '@/shared/components/PageBanner'
-import { Loader2, Users, Key, Building2, Settings2, Activity, Globe, Sparkles, ShieldCheck, Server, AlertCircle, Boxes, Briefcase, Plane, Palette, Tag, Network, Bug, FlaskConical, Film, Radio } from 'lucide-react'
+import { Loader2, Users, Key, Building2, Settings2, Activity, Globe, Sparkles, ShieldCheck, Server, AlertCircle, Boxes, Briefcase, Plane, Palette, Tag, Network, Bug, FlaskConical, Film, Radio, Bell } from 'lucide-react'
 import { useAuthStore } from '@/core/auth/store/authStore'
 
 const HREmployees = lazy(() => import('@/core/employees/pages/HREmployees').then((m) => ({ default: m.HREmployees })))
@@ -21,6 +21,7 @@ const AdminRoleMappings = lazy(() => import('@/core/admin/pages/AdminRoleMapping
 const OnlineUsersTab = lazy(() => import('@/core/admin/components/OnlineUsersTab').then((m) => ({ default: m.OnlineUsersTab })))
 const RolesTab = lazy(() => import('@/core/admin/pages/tabs/RolesTab').then((m) => ({ default: m.RolesTab })))
 const SettingsTab = lazy(() => import('@/core/admin/pages/tabs/SettingsTab').then((m) => ({ default: m.SettingsTab })))
+const NotificationTemplatesTab = lazy(() => import('@/core/admin/pages/tabs/NotificationTemplatesTab').then((m) => ({ default: m.NotificationTemplatesTab })))
 const AuditTab = lazy(() => import('@/core/admin/pages/tabs/AuditTab').then((m) => ({ default: m.AuditTab })))
 const DeploymentTab = lazy(() => import('@/core/admin/pages/tabs/DeploymentTab').then((m) => ({ default: m.DeploymentTab })))
 const HealthTab = lazy(() => import('@/core/admin/pages/tabs/HealthTab').then((m) => ({ default: m.HealthTab })))
@@ -30,7 +31,7 @@ const ModulesTab = lazy(() => import('@/core/admin/pages/tabs/ModulesTab').then(
 const TestDataTab = lazy(() => import('@/core/admin/pages/tabs/TestDataTab').then((m) => ({ default: m.TestDataTab })))
 const AppearanceTab = lazy(() => import('@/core/admin/pages/tabs/AppearanceTab').then((m) => ({ default: m.AppearanceTab })))
 
-type TabId = 'deployment' | 'users' | 'roles' | 'role-mappings' | 'departments' | 'settings' | 'audit' | 'health' | 'errors' | 'online' | 'security' | 'organizations' | 'global-hierarchy' | 'modules' | 'appearance' | 'dict_positions' | 'dict_vacation' | 'dict_skills' | 'bug-reports' | 'test-data' | 'instructions'
+type TabId = 'deployment' | 'users' | 'roles' | 'role-mappings' | 'departments' | 'settings' | 'notification-templates' | 'audit' | 'health' | 'errors' | 'online' | 'security' | 'organizations' | 'global-hierarchy' | 'modules' | 'appearance' | 'dict_positions' | 'dict_vacation' | 'dict_skills' | 'bug-reports' | 'test-data' | 'instructions'
 
 interface TabItem {
   id: TabId
@@ -45,6 +46,7 @@ const TAB_PERMISSIONS: Partial<Record<TabId, string>> = {
   roles: 'admin:roles',
   'role-mappings': 'admin:roles',
   settings: 'admin:settings',
+  'notification-templates': 'admin:settings',
   modules: 'admin:settings',
   audit: 'admin:audit',
   errors: 'admin:errors',
@@ -73,6 +75,7 @@ const TAB_GROUPS: TabGroup[] = [
     tabs: [
       { id: 'modules', name: 'Модули', icon: Boxes, description: 'Включение/отключение разделов', color: 'from-orange-500 to-amber-600' },
       { id: 'settings', name: 'Настройки', icon: Settings2, description: 'Параметры системы', color: 'from-slate-500 to-gray-600' },
+      { id: 'notification-templates', name: 'Уведомления', icon: Bell, description: 'Конструктор шаблонов уведомлений и писем', color: 'from-cyan-500 to-blue-600' },
     ],
   },
   {
@@ -126,7 +129,7 @@ export function AdminPanel({ mode = 'global' }: Props) {
   }, [])
 
   const permissions = useAuthStore((s) => s.permissions)
-  const HIDDEN_FOR_ORG_ADMIN: TabId[] = ['deployment', 'roles', 'role-mappings', 'security', 'health', 'errors', 'organizations', 'global-hierarchy', 'bug-reports', 'test-data', 'instructions']
+  const HIDDEN_FOR_ORG_ADMIN: TabId[] = ['deployment', 'roles', 'role-mappings', 'security', 'health', 'errors', 'organizations', 'global-hierarchy', 'bug-reports', 'test-data', 'instructions', 'notification-templates']
 
   const filteredGroups = TAB_GROUPS
     .map((group) => ({
@@ -189,6 +192,7 @@ export function AdminPanel({ mode = 'global' }: Props) {
           {activeTab === 'role-mappings' && <AdminRoleMappings />}
           {activeTab === 'departments' && <DepartmentsTab />}
           {activeTab === 'settings' && <SettingsTab mode={mode} />}
+          {activeTab === 'notification-templates' && <NotificationTemplatesTab />}
           {activeTab === 'audit' && <AuditTab />}
           {activeTab === 'health' && <HealthTab />}
           {activeTab === 'deployment' && <DeploymentTab />}

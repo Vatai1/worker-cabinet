@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom'
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useAuthStore } from '@/core/auth/store/authStore'
 import { useUIStore } from '@/shared/store/uiStore'
 import { useModulesStore } from '@/shared/store/modulesStore'
@@ -119,7 +119,7 @@ const getHRNavigation = (userId?: string): NavItem[] => [
 // показываем их и в разделе «Настройки организации» в сайдбаре.
 const ORG_HIDDEN_ITEM_NAMES = new Set([
   'Роли и доступы', 'Роли по должности', 'Учреждения', 'Иерархия',
-  'Безопасность', 'Ошибки', 'Баг-репорты', 'Система', 'Обновление системы', 'Тестовые данные', 'Видеоинструкции',
+  'Безопасность', 'Ошибки', 'Баг-репорты', 'Система', 'Обновление системы', 'Тестовые данные', 'Видеоинструкции', 'Уведомления',
 ])
 
 const getAdminSettingsItems = (basePath: string, section: string, restrictToOrg: boolean): NavItem[] => {
@@ -134,7 +134,10 @@ const getAdminSettingsItems = (basePath: string, section: string, restrictToOrg:
       { name: 'Иерархия', href: `${basePath}?tab=global-hierarchy` },
     ]},
     { name: 'Модули', href: `${basePath}?tab=modules`, icon: Boxes, section, permission: 'admin:settings' },
-    { name: 'Настройки системы', href: `${basePath}?tab=settings`, icon: Settings2, section, permission: 'admin:settings' },
+    { name: 'Настройки системы', icon: Settings2, section, permission: 'admin:settings', children: [
+      ...(!restrictToOrg ? [{ name: 'Уведомления', href: `${basePath}?tab=notification-templates` }] : []),
+      { name: 'Общие', href: `${basePath}?tab=settings` },
+    ]},
     { name: 'Безопасность', href: `${basePath}?tab=security`, icon: ShieldCheck, section },
     { name: 'Диагностика', icon: Activity, section, children: [
       { name: 'Сейчас на сайте', href: `${basePath}?tab=online`, permission: 'admin:online' },
@@ -269,9 +272,13 @@ export function Sidebar() {
   const isCrctSidebar = activeTheme === 'crct'
   const location = useLocation()
   const currentPath = location.pathname + location.search
-  const isHrefActive = (href?: string) =>
-    !!href && (href === currentPath || (!href.includes('?') && href === location.pathname))
+  const isHrefActive = useCallback(
+    (href?: string) => !!href && (href === currentPath || (!href.includes('?') && href === location.pathname)),
+    [currentPath, location.pathname]
+  )
   const [expandedItems, setExpandedItems] = useState<string[]>([])
+  const expandedItemsRef = useRef(expandedItems)
+  expandedItemsRef.current = expandedItems
   const [expandedSections, setExpandedSections] = useState<Set<string>>(() => {
     const raw = getCookie(SIDEBAR_SECTIONS_COOKIE)
     if (raw) {
@@ -280,7 +287,7 @@ export function Sidebar() {
         if (Array.isArray(parsed)) return new Set(parsed.filter((v): v is string => typeof v === 'string'))
       } catch {}
     }
-    return new Set(['Основное', 'Работа'])
+    return new Set(['Основное', 'Работа', 'Глобальные настройки', 'Настройки организации'])
   })
   const [changelogOpen, setChangelogOpen] = useState(false)
 
@@ -300,13 +307,13 @@ export function Sidebar() {
     navigation.forEach((item) => {
       if (item.children) {
         const key = `${item.section || 'Основное'}:${item.name}`
-        const hasActiveChild = item.children.some((child) => child.href.split('?')[0] === location.pathname)
-        if (hasActiveChild && !expandedItems.includes(key)) {
+        const hasActiveChild = item.children.some((child) => isHrefActive(child.href))
+        if (hasActiveChild && !expandedItemsRef.current.includes(key)) {
           setExpandedItems((prev) => [...prev, key])
         }
       }
     })
-  }, [location.pathname, navigation, expandedItems])
+  }, [isHrefActive, navigation])
 
   useEffect(() => {
     const matchesPath = (href?: string) => !!href && href.split('?')[0] === location.pathname

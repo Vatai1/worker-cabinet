@@ -297,7 +297,9 @@ router.post('/', asyncHandler(async (req, res) => {
   if (!owners.length) throw new ForbiddenError('Нет доступа к этому отделу')
   const { rows } = await query(
     `INSERT INTO timesheets (department_id, year, month, created_by, organization_id, document_date)
-     VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (department_id, year, month, version) DO NOTHING RETURNING *`,
+     SELECT $1, $2, $3, $4, $5, $6
+     WHERE NOT EXISTS (SELECT 1 FROM timesheets WHERE department_id = $1 AND year = $2 AND month = $3)
+     ON CONFLICT (department_id, year, month, version) DO NOTHING RETURNING *`,
     [departmentId, year, month, req.user.id, owners[0].organization_id, toLocalDateStr(new Date())]
   )
   if (!rows.length) throw new ConflictError('Табель за этот месяц уже существует')
@@ -398,7 +400,7 @@ router.get('/report', requirePermission('timesheet:manage'), asyncHandler(async 
         for (const number of staff_numbers) numbers.add(number)
       }
       if (!numbers.size) numbers.add(null)
-      const marks = [...numbers].sort().map(staff_number => {
+      const marks = [...numbers].sort((a, b) => a == null ? 1 : b == null ? -1 : a.localeCompare(b, 'ru', { numeric: true })).map(staff_number => {
         const row = saved.get(staff_number)
         const code = row?.code ?? null
         return {
@@ -494,12 +496,16 @@ router.put('/:id/entries', asyncHandler(async (req, res) => {
     const groups = groupEntries(req.body, timesheetDates(sheet))
     if (!groups.size) throw new ValidationError('Нет отметок для сохранения')
     const today = toLocalDateStr(new Date())
-    for (const [date, edits] of groups) {
-      if (date > today) throw new ValidationError('Нельзя заполнять будущие даты')
-      const day = await loadDay(db, sheet, date)
-      ensureWritable(sheet, day)
-      const roster = await getRoster(db, sheet, day, req)
-      const marks = checkEdits(edits, roster, date, await getTimesheetMarks(db, sheet, [date], roster.map(e => e.id)))
+    const dates = [...groups.keys()].sort()
+    if (dates.at(-1) > today) throw new ValidationError('Нельзя заполнять будущие даты')
+    const dayRows = (await db.query('SELECT * FROM timesheet_days WHERE timesheet_id = $1 AND date = ANY($2)', [sheet.id, dates])).rows
+    const dayByDate = new Map(dayRows.map(day => [day.date, day]))
+    for (const date of dates) ensureWritable(sheet, dayByDate.get(date))
+    const rosters = new Map()
+    for (const date of dates) rosters.set(date, await getRoster(db, sheet, dayByDate.get(date), req))
+    const calendar = await getTimesheetMarks(db, sheet, dates, [...new Set([...rosters.values()].flat().map(employee => employee.id))])
+    for (const date of dates) {
+      const marks = checkEdits(groups.get(date), rosters.get(date), date, calendar)
       await saveMarks(db, sheet, date, marks, false, req.user.id)
     }
     await db.query('UPDATE timesheets SET updated_by = $1, updated_at = NOW() WHERE id = $2', [req.user.id, sheet.id])
@@ -602,7 +608,7 @@ async function submitDay(req, res) {
 
     const withoutHours = roster.some(employee => {
       const mark = marks.get(timesheetRowKey(employee.id, employee.staff_number))
-      return employee.hourly && MINUTE_CODES.includes(mark?.code) && !mark?.minutes
+      return employee.hourly && MINUTE_CODES.includes(mark?.code) && mark?.minutes == null
     })
     if (withoutHours) throw new ValidationError('Заполните часы явки для работников с почасовым учётом')
     await saveMarks(db, sheet, date, marks, true, req.user.id)

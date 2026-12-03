@@ -3,6 +3,8 @@ import { getPushCopy } from '../config/notificationCopy.js'
 import { getNotificationUrl } from '../config/notificationTarget.js'
 import { sendToUser as sendPushToUser } from '../services/pushService.js'
 import { isMailConfigured, renderEmail, sendEmail } from './notificationEmail.js'
+import { preloadWorkingCalendar } from './workingCalendar.js'
+import { NotFoundError } from '../middleware/errors.js'
 
 export const EMAIL_BATCH = 20
 export const PUSH_BATCH = 50
@@ -24,6 +26,21 @@ function mailBudget() {
 
 export function retryDelayMinutes(attempt) {
   return RETRY_MINUTES[Math.min(attempt, RETRY_MINUTES.length) - 1]
+}
+
+export async function isEmailDeliveryPaused() {
+  const result = await query("SELECT settings->'emailDeliveryPaused' AS paused FROM modules WHERE code = 'notifications'")
+  return result.rows[0]?.paused === true
+}
+
+export async function setEmailDeliveryPaused(paused) {
+  const result = await query(
+    `UPDATE modules SET settings = jsonb_set(COALESCE(settings, '{}'::jsonb), '{emailDeliveryPaused}', $1::jsonb), updated_at = NOW()
+     WHERE code = 'notifications' RETURNING id`,
+    [JSON.stringify(paused)]
+  )
+  if (!result.rows.length) throw new NotFoundError('Модуль уведомлений не найден')
+  return { email_paused: paused }
 }
 
 async function claimEmails(limit) {
@@ -56,24 +73,41 @@ async function markEmail(id, fields) {
 }
 
 export async function deliverEmails() {
-  if (!isMailConfigured()) return 0
+  if (!isMailConfigured() || await isEmailDeliveryPaused()) return 0
   const limit = Math.min(EMAIL_BATCH, mailBudget())
   if (limit <= 0) return 0
   const rows = await claimEmails(limit)
-  for (const n of rows) {
+  for (const [index, n] of rows.entries()) {
+    if (await isEmailDeliveryPaused()) {
+      await query(
+        `UPDATE notification_queue SET status = 'pending', attempts = GREATEST(attempts - 1, 0), locked_at = NULL, updated_at = NOW()
+         WHERE id = ANY($1::int[]) AND status = 'processing'`,
+        [rows.slice(index).map(row => row.id)]
+      )
+      return index
+    }
     if (!n.email || n.user_status === 'inactive') {
       await markEmail(n.id, { status: 'cancelled', error: n.email ? 'Сотрудник отключён' : 'Нет адреса почты' })
       continue
     }
     sentInWindow++
+    const attemptedAt = new Date()
     try {
-      await sendEmail({ to: n.email, ...renderEmail(n) })
-      await markEmail(n.id, { status: 'sent', sent_at: new Date(), error: null })
+      await preloadWorkingCalendar()
+      const email = renderEmail(n)
+      await query(
+        `UPDATE notification_queue SET email_recipient = $2, email_subject = $3, email_last_attempt_at = $4 WHERE id = $1`,
+        [n.id, n.email, email.subject, attemptedAt]
+      )
+      const result = await sendEmail({ to: n.email, ...email })
+      await markEmail(n.id, { status: 'sent', sent_at: new Date(), error: null, next_attempt_at: null, email_message_id: result.messageId || null })
     } catch (err) {
       const finalFailure = n.attempts >= MAX_ATTEMPTS
       await markEmail(n.id, {
         status: finalFailure ? 'failed' : 'pending',
         error: String(err.message || err).slice(0, 1000),
+        email_recipient: n.email,
+        email_last_attempt_at: attemptedAt,
         next_attempt_at: finalFailure ? null : new Date(Date.now() + retryDelayMinutes(n.attempts) * 60_000),
       })
     }
@@ -117,7 +151,7 @@ export async function deliveryStats() {
        EXTRACT(EPOCH FROM NOW() - MIN(created_at) FILTER (WHERE channel = 'email' AND status IN ('pending', 'processing')))::int AS oldest_pending_seconds
      FROM notification_queue`
   )
-  return { ...result.rows[0], mail_configured: isMailConfigured(), mail_rate_per_minute: mailRate() }
+  return { ...result.rows[0], email_paused: await isEmailDeliveryPaused(), mail_configured: isMailConfigured(), mail_rate_per_minute: mailRate() }
 }
 
 export async function retryFailedEmails() {

@@ -48,7 +48,7 @@ const router = express.Router()
  *                       id: { type: integer }
  *                       type:
  *                         type: string
- *                         enum: [vacation_created, vacation_status_changed, vacation_substitution, vacation_substitution_removed, bug_report_new, bug_report_update, bug_report_reply, document_assigned, survey_assigned, onboarding_task, timesheet_returned, mailing, generic]
+ *                         enum: [vacation_created, vacation_status_changed, vacation_substitution, vacation_substitution_removed, bug_report_new, bug_report_update, bug_report_reply, document_assigned, survey_assigned, onboarding_task, timesheet_returned, timesheet_reminder, mailing, generic]
  *                       channel: { type: string }
  *                       status: { type: string }
  *                       sent_at: { type: string, nullable: true }
@@ -58,6 +58,24 @@ const router = express.Router()
  *                         type: object
  *                         description: 'Поля зависят от type. Содержит id сущности для клика-перехода: requestId (vacation_*), reportId (bug_report_*), documentId (document_assigned), surveyId (survey_assigned), taskId (onboarding_task), departmentId и date (timesheet_returned).'
  *                         properties:
+ *                           vacationDetails:
+ *                             type: object
+ *                             description: Данные одобренного отпуска и производственного календаря на момент создания уведомления
+ *                             properties:
+ *                               startDate: { type: string, format: date }
+ *                               endDate: { type: string, format: date }
+ *                               days: { type: integer }
+ *                               workingDays: { type: integer }
+ *                               nonWorkingDays: { type: array, items: { type: string, format: date } }
+ *                               returnDate: { type: string, format: date, nullable: true }
+ *                               vacationTypeCode: { type: string, nullable: true }
+ *                               vacationTypeName: { type: string, nullable: true }
+ *                           notificationCopy:
+ *                             type: object
+ *                             description: Сохранённое содержание по глобальному шаблону на момент создания уведомления
+ *                             properties:
+ *                               title: { type: string }
+ *                               body: { type: string }
  *                           subject: { type: string }
  *                           message: { type: string }
  *                           requestId: { type: integer }

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<title>{{subject}}</title>
+<style>
+  body { margin: 0; padding: 0; background-color: #eef2f7; }
+  table { border-collapse: collapse; }
+  img { border: 0; }
+  a { text-decoration: none; }
+
+  @media only screen and (max-width: 640px) {
+    .container { width: 100% !important; }
+    .px { padding-left: 20px !important; padding-right: 20px !important; }
+    .stack { display: block !important; width: 100% !important; box-sizing: border-box; }
+    .stack-td { display: block !important; width: 100% !important; box-sizing: border-box; border-left:none !important; border-right:none !important; border-bottom:1px solid #dde7f1 !important; }
+    .stack-td-last { border-bottom:none !important; }
+    .fact-label { font-size: 12px !important; padding-top: 2px !important; }
+    .fact-value { font-size: 16px !important; }
+    .cal-cell { padding: 8px 2px !important; }
+    .cal-num { font-size: 14px !important; }
+    .cal-wd { font-size: 9px !important; }
+    .h1 { font-size: 22px !important; }
+    .btn a { display: block !important; font-size: 15px !important; padding: 14px 12px !important; }
+  }
+</style>
+</head>
+<body style="margin:0; padding:0; background-color:#eef2f7;">
+
+
+<div style="display:none; max-height:0; overflow:hidden; mso-hide:all;">{{preheader}}</div>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#eef2f7;">
+<tr>
+<td align="center" style="padding:24px 12px;">
+
+  <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" align="center"><tr><td><![endif]-->
+  <table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" style="width:600px; max-width:100%; background-color:#ffffff; border-radius:14px; overflow:hidden; box-shadow:0 2px 10px rgba(15,44,80,0.08);">
+
+
+    <tr>
+      <td style="background-color:#0f4c81; padding:22px 32px;" class="px">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+          <tr>
+            <td align="left" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:15px; font-weight:bold; color:#ffffff; letter-spacing:0.3px;">
+              Личный кабинет работника
+            </td>
+            <td align="right" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:12px; color:#bcd2e8;">
+              Уведомление · Отпуск
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr><td style="height:4px; background-color:#2e9e4f; font-size:0; line-height:0;">&nbsp;</td></tr>
+
+
+    <tr>
+      <td class="px" style="padding:34px 40px 0 40px;">
+        <table role="presentation" cellpadding="0" cellspacing="0">
+          <tr>
+            <td width="56" valign="top" style="vertical-align:top;">
+              <table role="presentation" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td align="center" valign="middle" width="52" height="52" style="width:52px; height:52px; background-color:#e6f5ec; border-radius:50%; font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:26px; line-height:52px; color:#2e9e4f; text-align:center; font-weight:bold;">
+                    &#10003;
+                  </td>
+                </tr>
+              </table>
+            </td>
+            <td valign="middle" style="vertical-align:middle; padding-left:16px;">
+              <div style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:13px; font-weight:bold; color:#2e9e4f; text-transform:uppercase; letter-spacing:1px; padding-bottom:5px;">Хорошая новость</div>
+              <div class="h1"{{headingAttr}} style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:27px; font-weight:bold; color:#1a2b40; line-height:1.25;">
+                {{heading}}
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+
+
+    <tr>
+      <td class="px"{{leadAttr}} style="padding:16px 40px 0 40px; font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:15px; line-height:1.6; color:#41546c;">
+        {{lead}}
+      </td>
+    </tr>
+
+
+    <tr>
+      <td class="px" style="padding:24px 40px 0 40px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f8fc; border-radius:12px;">
+          <tr>
+            <td style="padding:20px 22px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td class="stack-td" width="33%" valign="top" style="padding:6px 10px;">
+                    <div class="fact-label" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:11px; font-weight:bold; color:#7a8ba1; text-transform:uppercase; letter-spacing:0.6px; padding-bottom:4px;">Период отпуска</div>
+                    <div class="fact-value" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:16px; font-weight:bold; color:#0f4c81;">{{period}}</div>
+                    <div style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:12px; color:#7a8ba1; padding-top:3px;">{{periodWeekdays}}</div>
+                  </td>
+                  <td class="stack-td" width="33%" valign="top" style="padding:6px 10px; border-left:1px solid #dde7f1; border-right:1px solid #dde7f1;">
+                    <div class="fact-label" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:11px; font-weight:bold; color:#7a8ba1; text-transform:uppercase; letter-spacing:0.6px; padding-bottom:4px;">Длительность</div>
+                    <div class="fact-value" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:16px; font-weight:bold; color:#0f4c81;">{{duration}}</div>
+                    <div style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:12px; color:#7a8ba1; padding-top:3px;">{{workingDays}}</div>
+                  </td>
+                  <td class="stack-td stack-td-last" width="33%" valign="top" style="padding:6px 10px;">
+                    <div class="fact-label" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:11px; font-weight:bold; color:#7a8ba1; text-transform:uppercase; letter-spacing:0.6px; padding-bottom:4px;">Выход на работу</div>
+                    <div class="fact-value" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:16px; font-weight:bold; color:#0f4c81;">{{returnDate}}</div>
+                    <div style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:12px; color:#7a8ba1; padding-top:3px;">{{returnWeekday}}</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+
+
+    {{calendar}}
+    {{comment}}
+
+    {{action}}
+
+    <tr>
+      <td class="px" style="padding:28px 40px 0 40px;">
+        <div style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:13px; font-weight:bold; color:#1a2b40; text-transform:uppercase; letter-spacing:0.8px; padding-bottom:12px;">Что дальше</div>
+        {{nextSteps}}
+      </td>
+    </tr>
+
+
+    <tr>
+      <td class="px" style="padding:30px 40px 30px 40px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+          <tr>
+            <td style="border-top:1px solid #e3eaf1; padding-top:18px; font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:12px; line-height:1.6; color:#8b99ab;">
+              Это автоматическое уведомление из личного кабинета работника — отвечать на него не нужно.<br>
+              Вопросы по отпуску: служба поддержки личного кабинета.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+
+  </table>
+  <!--[if mso]></td></tr></table><![endif]-->
+
+</td>
+</tr>
+</table>
+
+</body>
+</html>

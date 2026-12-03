@@ -175,7 +175,7 @@ export function TimesheetGrid({ sheet, selectedDate, editable = false, onSaved }
 
   function changeTime(key: string, hours: number, minutes: number) {
     const code = codeAt(key, selectedDate)
-    setChanges(previous => ({ ...previous, [key]: { code, minutes: hours * 60 + minutes } }))
+    setChanges(previous => ({ ...previous, [key]: { code, minutes: Math.min(1440, hours * 60 + minutes) } }))
   }
 
   async function save(submit: boolean) {

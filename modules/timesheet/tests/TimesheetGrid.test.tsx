@@ -47,6 +47,27 @@ describe('Сетка табеля', () => {
     })
   })
 
+  it('ограничивает введённое время 24 часами при отправке', async () => {
+    const user = userEvent.setup()
+    const onSaved = vi.fn()
+    vi.mocked(apiPost).mockResolvedValue({})
+    render(<TimesheetGrid sheet={makeTimesheet()} selectedDate={TIMESHEET_DATE} editable onSaved={onSaved} />)
+
+    await user.click(screen.getByRole('button', { name: 'Указать часы — Иванов Алексей · 0012' }))
+    const hours = screen.getByRole('spinbutton', { name: `Часы за ${TIMESHEET_DATE} — Иванов Алексей · 0012` })
+    await user.clear(hours)
+    await user.type(hours, '24')
+    const minutes = screen.getByRole('spinbutton', { name: `Минуты за ${TIMESHEET_DATE} — Иванов Алексей · 0012` })
+    await user.clear(minutes)
+    await user.type(minutes, '59')
+    await user.click(screen.getByRole('button', { name: 'Отправить на проверку' }))
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce())
+    expect(apiPost).toHaveBeenCalledExactlyOnceWith(`/timesheet/42/days/${TIMESHEET_DATE}/submit`, {
+      entries: [expect.objectContaining({ employee_id: 1, staff_number: '0012', minutes: 1440 })],
+    })
+  })
+
   it('показывает отправленные отметки без полей редактирования', () => {
     const sheet = makeTimesheet()
     sheet.days.push({ date: TIMESHEET_DATE, status: 'submitted', revision: 1, employee_ids: [1, 2, 3], staff_rows: sheet.current_staff_rows, reason: null })

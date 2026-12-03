@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Send, RefreshCw, Eye } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Send, RefreshCw } from 'lucide-react'
+import { useAuthStore } from '@/core/auth/store/authStore'
 import { cn } from '@/shared/lib/utils'
 import { useModuleSettingsStore } from '@/core/admin/store/moduleSettingsStore'
 import { SettingField, SettingToggle, SettingInput, SettingSelect, SettingSection, SettingDivider } from './SettingFormElements'
@@ -8,13 +10,6 @@ import type { NotificationsSettings } from './types'
 interface Props {
   activeTab: string
 }
-
-const TEMPLATES = [
-  { id: 'meeting_invite', name: 'Приглашение на встречу', defaultSubject: 'Приглашение: {{event_title}}', defaultBody: 'Здравствуйте, {{user_name}}!\n\nВы приглашены на «{{event_title}}».\n\nДата: {{date}}\n\nПожалуйста, подтвердите участие.' },
-  { id: 'event_reminder', name: 'Напоминание о событии', defaultSubject: 'Напоминание: {{event_title}}', defaultBody: 'Здравствуйте, {{user_name}}!\n\nНапоминаем о событии «{{event_title}}».\n\nДата: {{date}}' },
-  { id: 'vacation_approved', name: 'Отпуск одобрен', defaultSubject: 'Ваша заявка на отпуск одобрена', defaultBody: 'Здравствуйте, {{user_name}}!\n\nВаша заявка на отпуск на {{date}} одобрена.' },
-  { id: 'vacation_rejected', name: 'Отпуск отклонён', defaultSubject: 'Ваша заявка на отпуск отклонена', defaultBody: 'Здравствуйте, {{user_name}}!\n\nК сожалению, ваша заявка на отпуск на {{date}} отклонена.\n\nСвяжитесь с HR-отделом для уточнения.' },
-]
 
 interface LogEntry {
   time: string
@@ -47,38 +42,13 @@ export function NotificationsSettings({ activeTab }: Props) {
   const settings = useModuleSettingsStore((s) => s.getSettings<NotificationsSettings>('notifications'))
   const updateSetting = useModuleSettingsStore((s) => s.updateSetting)
 
-  const [editingTemplate, setEditingTemplate] = useState<string | null>(null)
-  const [templateSubject, setTemplateSubject] = useState('')
-  const [templateBody, setTemplateBody] = useState('')
+  const isSuperadmin = useAuthStore((s) => s.user?.role === 'superadmin')
   const [smtpChecking, setSmtpChecking] = useState(false)
   const [logChannelFilter, setLogChannelFilter] = useState('all')
   const [logStatusFilter, setLogStatusFilter] = useState('all')
 
   const update = (key: keyof NotificationsSettings, value: unknown) => {
     updateSetting('notifications', key, value)
-  }
-
-  const handleEditTemplate = (templateId: string) => {
-    const tmpl = TEMPLATES.find((t) => t.id === templateId)
-    if (!tmpl) return
-    setEditingTemplate(templateId)
-    setTemplateSubject(tmpl.defaultSubject)
-    setTemplateBody(tmpl.defaultBody)
-  }
-
-  const handleSaveTemplate = () => {
-    setEditingTemplate(null)
-  }
-
-  const handleCancelTemplate = () => {
-    setEditingTemplate(null)
-  }
-
-  const handleResetTemplate = (templateId: string) => {
-    const tmpl = TEMPLATES.find((t) => t.id === templateId)
-    if (!tmpl) return
-    setTemplateSubject(tmpl.defaultSubject)
-    setTemplateBody(tmpl.defaultBody)
   }
 
   const handleCheckSmtp = async () => {
@@ -252,70 +222,14 @@ export function NotificationsSettings({ activeTab }: Props) {
 
   if (activeTab === 'templates') {
     return (
-      <div className="space-y-4">
-        {TEMPLATES.map((tmpl) => (
-          <div key={tmpl.id} className="rounded-xl border border-border bg-card">
-            {editingTemplate === tmpl.id ? (
-              <div className="p-4 space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-foreground">{tmpl.name}</span>
-                </div>
-                <SettingField label="Тема письма">
-                  <SettingInput
-                    value={templateSubject}
-                    onChange={setTemplateSubject}
-                    placeholder="Тема уведомления"
-                  />
-                </SettingField>
-                <SettingField label="Тело письма">
-                  <textarea
-                    value={templateBody}
-                    onChange={(e) => setTemplateBody(e.target.value)}
-                    rows={5}
-                    className="w-full rounded-lg border border-border bg-card px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground transition-all duration-200 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 hover:border-primary resize-none"
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">Доступные переменные: {'{{user_name}}'}, {'{{event_title}}'}, {'{{date}}'}</p>
-                </SettingField>
-                <div className="flex items-center gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={handleSaveTemplate}
-                    className="px-4 py-2 rounded-lg text-sm font-medium text-primary-foreground transition-colors duration-200 hover:bg-primary/80 active:bg-primary bg-primary"
-                  >
-                    Сохранить
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCancelTemplate}
-                    className="px-4 py-2 rounded-lg text-sm font-medium text-foreground border border-border transition-colors duration-200 hover:bg-secondary bg-secondary"
-                  >
-                    Отменить
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleResetTemplate(tmpl.id)}
-                    className="px-4 py-2 rounded-lg text-sm font-medium text-muted-foreground transition-colors duration-200 hover:text-foreground hover:bg-secondary"
-                  >
-                    Сбросить по умолчанию
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex items-center justify-between p-4">
-                <span className="text-sm text-foreground">{tmpl.name}</span>
-                <button
-                  type="button"
-                  onClick={() => handleEditTemplate(tmpl.id)}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-primary bg-transparent transition-colors duration-200 hover:bg-primary/10"
-                >
-                  <Eye className="w-4 h-4" />
-                  Редактировать
-                </button>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
+      <SettingSection title="Содержание уведомлений">
+        <p className="text-sm text-muted-foreground">Шаблоны общие для всех учреждений. Их содержание настраивает суперадминистратор в разделе «Настройки системы → Уведомления».</p>
+        {isSuperadmin && (
+          <Link to="/admin/global?tab=notification-templates" className="mt-4 inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+            Открыть конструктор уведомлений
+          </Link>
+        )}
+      </SettingSection>
     )
   }
 

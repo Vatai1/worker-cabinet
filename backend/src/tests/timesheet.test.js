@@ -378,6 +378,33 @@ describe('Дневной табель', () => {
     assert.deepEqual(await fetchRow(), { ...span, end_date: '2077-06-09' })
   })
 
+  it('допускает нулевые часы при почасовом учёте', async () => {
+    const dept = await addDepartment('Нулевые часы', 1)
+    const head = await addUser('Начальник нулевых', 'manager', dept, 1)
+    const hourly = await addUser('Почасовой нулевой', 'employee', dept, 1)
+    await query('UPDATE departments SET manager_id = $1 WHERE id = $2', [head.id, dept])
+    await query('INSERT INTO timesheet_employee_settings (user_id, organization_id, hourly) VALUES ($1, 1, true) ON CONFLICT (user_id, organization_id) DO UPDATE SET hourly = true', [hourly.id])
+    const created = await call('POST', '/timesheet', head, { department_id: dept, year: sheet.year, month: sheet.month })
+    assert.equal(created.status, 201)
+    const path = `/timesheet/${created.data.id}`
+    const submitted = await call('POST', path + '/submit-today', head, {
+      entries: [{ employee_id: hourly.id, date: today, code: 'Я', minutes: 0 }, { employee_id: head.id, date: today, code: 'Я' }],
+    })
+    assert.equal(submitted.status, 200, JSON.stringify(submitted))
+  })
+
+  it('создание табеля конфликтует с месяцем любой существующей версии', async () => {
+    const { rows: [legacy] } = await query(
+      "INSERT INTO timesheets (department_id, organization_id, year, month, version, status) VALUES ($1, 1, 2099, 5, 3, 'approved') RETURNING id",
+      [department]
+    )
+    const conflict = await call('POST', '/timesheet', manager, { department_id: department, year: 2099, month: 5 })
+    assert.equal(conflict.status, 409)
+    await query('DELETE FROM timesheets WHERE id = $1', [legacy.id])
+    const fresh = await call('POST', '/timesheet', manager, { department_id: department, year: 2099, month: 6 })
+    assert.equal(fresh.status, 201)
+  })
+
   it('фоновое создание учитывает переключатель и сохраняет организацию отдела', async () => {
     const date = new Date(2088, 0, 1)
     const setting = (await query("SELECT value FROM system_settings WHERE key = 'timesheet_auto_create'")).rows[0]
@@ -387,6 +414,11 @@ describe('Дневной табель', () => {
       const disabled = await call('GET', '/timesheet?year=2088&month=1', foreignManager)
       assert.ok(disabled.data.every(t => t.department_id !== foreignDepartment))
       await query("UPDATE system_settings SET value = 'true' WHERE key = 'timesheet_auto_create'")
+      await query("INSERT INTO module_overrides (org_id, module_code, is_enabled_override) VALUES ($1, 'timesheet', false) ON CONFLICT (org_id, module_code) DO UPDATE SET is_enabled_override = false", [orgId])
+      await runDailyTimesheetJob(date)
+      const moduleDisabled = await call('GET', '/timesheet?year=2088&month=1', foreignManager)
+      assert.ok(moduleDisabled.data.every(t => t.department_id !== foreignDepartment))
+      await query("DELETE FROM module_overrides WHERE org_id = $1 AND module_code = 'timesheet'", [orgId])
       await runDailyTimesheetJob(date)
       const own = await call('GET', '/timesheet?year=2088&month=1', foreignManager)
       assert.ok(own.data.some(t => t.department_id === foreignDepartment))

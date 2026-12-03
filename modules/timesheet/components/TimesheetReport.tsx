@@ -17,8 +17,10 @@ const CATEGORIES = [
   { id: 'absent', label: 'Неявка', color: 'border-red-500/25 bg-red-500/10 text-red-800 dark:text-red-300' },
   { id: 'missing', label: 'Нет данных', color: 'border-yellow-500/25 bg-yellow-500/10 text-yellow-800 dark:text-yellow-300' },
   { id: 'present', label: 'Явка', color: 'border-green-500/25 bg-green-500/10 text-green-800 dark:text-green-300' },
+  { id: 'rest', label: 'Выходной', color: 'border-slate-500/25 bg-slate-500/10 text-slate-700 dark:text-slate-300' },
   { id: 'all', label: 'Всего', color: 'border-blue-500/25 bg-blue-500/10 text-blue-800 dark:text-blue-300' },
 ] as const
+const REST_CODES = ['В', 'НВ', 'Ц', 'ОН']
 const NUMBER_FORMAT = new Intl.NumberFormat('ru-RU')
 const PERSON_PLURALS = new Intl.PluralRules('ru-RU')
 
@@ -38,11 +40,13 @@ export function TimesheetReport() {
   }, [date])
 
   const workers = rows ?? []
-  const groups = { absent: [], missing: [], present: [], all: workers } as Record<typeof CATEGORIES[number]['id'], Worker[]>
+  const groups = { absent: [], missing: [], present: [], rest: [], all: workers } as Record<typeof CATEGORIES[number]['id'], Worker[]>
   for (const worker of workers) {
     const codes = worker.marks?.map(mark => mark.code).filter((code): code is string => code !== null)
       ?? (worker.code ? [worker.code] : [])
-    groups[codes.some(code => MINUTE_CODES.includes(code)) ? 'present' : codes.length ? 'absent' : 'missing'].push(worker)
+    groups[codes.some(code => MINUTE_CODES.includes(code)) ? 'present'
+      : codes.length && codes.every(code => REST_CODES.includes(code)) ? 'rest'
+      : codes.length ? 'absent' : 'missing'].push(worker)
   }
 
   return (
@@ -67,7 +71,7 @@ export function TimesheetReport() {
         : rows === null ? <p role="status" className="text-sm text-muted-foreground">Загрузка отчёта…</p>
         : (
           <>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
               {CATEGORIES.map(({ id, label, color }) => {
                 const count = groups[id].length
                 return (

@@ -5,7 +5,7 @@ import { Bell, CheckCheck } from 'lucide-react'
 import { useAuthStore } from '@/core/auth/store/authStore'
 import { formatDateTime } from '@/shared/lib/utils'
 import { openNotification } from '@/shared/lib/notificationClick'
-import { getNotificationBody } from '@/shared/lib/notificationCopy'
+import { getNotificationBody, getNotificationTitle } from '@/shared/lib/notificationCopy'
 import {
   type NotificationItem,
   fetchMyNotifications, markAllNotificationsRead,
@@ -136,7 +136,7 @@ export function NotificationDropdown({ unreadCount, onUnreadCountChange }: Notif
                 const isUnread = !n.read_at
                 const data = n.data || {}
                 const label = TYPE_LABELS[n.type] || n.type
-                const title = (data.subject as string) || (data.title as string) || label
+                const title = getNotificationTitle(data, label)
                 const message = getNotificationBody(n.type, data)
                 return (
                   <button

@@ -7,7 +7,7 @@ import { currentOrgId } from '../lib/orgQuery.js'
 import { testScopeAware } from '../utils/testScope.js'
 import { auditTimesheet } from '../lib/timesheetAccess.js'
 import { parseTimesheetImport, resolveTimesheetImportEmployees } from '../lib/timesheetImport.js'
-import { getTimesheetData, timesheetDates, timesheetRowKey } from '../lib/timesheetData.js'
+import { getTimesheetData, timesheetRowKey } from '../lib/timesheetData.js'
 import { saveTimesheetEmployeeSettings } from '../lib/timesheetEmployeeSettings.js'
 import { MINUTE_CODES } from '../lib/timesheetCodes.js'
 import { toLocalDateStr } from '../lib/dateUtils.js'
@@ -380,66 +380,11 @@ export function timesheetFeatures({ loadTimesheet, saveMarks }) {
 
   /**
    * @swagger
-   * /timesheet/{id}/versions:
-   *   post:
-   *     tags: [Timesheet]
-   *     summary: Создать версию, сохранив предыдущую (HR)
-   *     description: Копирует отметки и состав отправленных дней. Скопированные дни возвращаются на доработку.
-   *     security: [{ bearerAuth: [] }]
-   *     parameters:
-   *       - { in: path, name: id, required: true, schema: { type: integer } }
-   *     requestBody:
-   *       content:
-   *         application/json:
-   *           schema:
-   *             type: object
-   *             properties:
-   *               number: { type: string, maxLength: 64 }
-   *               document_date: { type: string, format: date }
-   *               kind: { type: string, enum: [original, correction], default: correction }
-   *               period: { type: string, enum: [half, month] }
-   *     responses:
-   *       201: { description: Новая версия табеля }
-   *       400: { description: Некорректный номер }
-   *       403: { description: Нет доступа }
-   */
-  router.post('/:id/versions', requirePermission('timesheet:manage'), asyncHandler(async (req, res) => {
-    if (req.body?.number != null && (typeof req.body.number !== 'string' || req.body.number.length > 64)) throw new ValidationError('Номер должен быть строкой до 64 символов')
-    const documentDate = req.body?.document_date || toLocalDateStr(new Date())
-    const parsedDate = typeof documentDate === 'string' ? new Date(documentDate) : null
-    if (!parsedDate || !/^\d{4}-\d{2}-\d{2}$/.test(documentDate) || !Number.isFinite(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== documentDate || documentDate < '2000-01-01' || documentDate > '2100-12-31') throw new ValidationError('Некорректная дата документа')
-    if (req.body?.kind != null && !['original', 'correction'].includes(req.body.kind)) throw new ValidationError('Некорректный тип табеля')
-    if (req.body?.period != null && !['half', 'month'].includes(req.body.period)) throw new ValidationError('Некорректный период табеля')
-    const result = await inTransaction(async db => {
-      const sheet = await loadTimesheet(req, db, { lock: true })
-      await db.query('SELECT id FROM departments WHERE id = $1 FOR UPDATE', [sheet.department_id])
-      const { rows: [created] } = await db.query(`INSERT INTO timesheets (department_id, organization_id, year, month, version, number, document_date, kind, period, created_by)
-        SELECT $1,$2,$3,$4,MAX(version) + 1,$5,$8,$9,$6,$7 FROM timesheets
-        WHERE department_id = $1 AND year = $3 AND month = $4 RETURNING *`, [sheet.department_id, sheet.organization_id, sheet.year, sheet.month, req.body?.number?.trim() || null, req.body?.period ?? sheet.period, req.user.id, documentDate, req.body?.kind ?? 'correction'])
-      const sourceIds = (await getTimesheetData(sheet, testScopeAware(req), db)).employees.map(e => e.id)
-      await db.query("SELECT set_config('app.timesheet_actor', $1, true)", [String(req.user.id)])
-      await db.query(`INSERT INTO timesheet_entries (timesheet_id, employee_id, staff_number, date, code, minutes, organization_id, is_automatic)
-        SELECT $1,employee_id,staff_number,date,code,minutes,organization_id,is_automatic FROM timesheet_entries WHERE timesheet_id = $2 AND date = ANY($3::date[]) AND employee_id = ANY($4::int[])`, [created.id, sheet.id, timesheetDates(created), sourceIds])
-      await db.query(`INSERT INTO timesheet_days (timesheet_id, date, status, employee_ids, staff_rows, reason)
-        SELECT $1,date,'returned',employee_ids,staff_rows,'Новая версия табеля' FROM timesheet_days WHERE timesheet_id = $2 AND date = ANY($3::date[])`, [created.id, sheet.id, timesheetDates(created)])
-      await db.query(`INSERT INTO timesheet_days (timesheet_id, date, status, employee_ids, staff_rows, reason)
-        SELECT $1,date,'returned',array_agg(DISTINCT employee_id ORDER BY employee_id),
-               jsonb_agg(jsonb_build_object('employee_id', employee_id, 'staff_number', staff_number)), 'Новая версия табеля'
-        FROM timesheet_entries WHERE timesheet_id = $1 GROUP BY date
-        ON CONFLICT (timesheet_id, date) DO NOTHING`, [created.id])
-      await auditTimesheet(db, created, req.user.id, 'Новая версия', { previous_id: sheet.id, version: created.version })
-      return created
-    })
-    res.status(201).json(result)
-  }))
-
-  /**
-   * @swagger
    * /timesheet/import:
    *   post:
    *     tags: [Timesheet]
-   *     summary: Импорт XLSX формы 0504421 в новые версии табеля (HR)
-   *     description: Работники сопоставляются по табельному номеру в выбранном учреждении. Свободные номера из файла добавляются при однозначном совпадении основного или второго ФИО и при необходимости должности. У одного работника могут быть несколько номеров, отметки загружаются отдельной строкой для каждого из них. Заполненные дни каждого отдела сохраняются без проверки. При ошибке отменяются все записи и назначения.
+   *     summary: Импорт XLSX формы 0504421 в единственный табель месяца (HR)
+   *     description: Работники сопоставляются по табельному номеру в выбранном учреждении. Свободные номера из файла добавляются при однозначном совпадении основного или второго ФИО и при необходимости должности. У одного работника могут быть несколько номеров, отметки загружаются отдельной строкой для каждого из них. Отметки загружаются в существующий табель месяца или создают его, заполненные дни отмечаются принятыми и не требуют проверки HR, повторный импорт актуализирует данные. При ошибке отменяются все записи и назначения.
    *     security: [{ bearerAuth: [] }]
    *     requestBody:
    *       required: true
@@ -452,7 +397,7 @@ export function timesheetFeatures({ loadTimesheet, saveMarks }) {
    *               file: { type: string, format: binary }
    *               department_id: { type: integer }
    *     responses:
-   *       201: { description: 'Первая импортированная версия, массив версий в поле sheets и число присвоенных номеров в assigned_staff_numbers' }
+   *       201: { description: 'Импортированный табель, массив табелей в поле sheets и число присвоенных номеров в assigned_staff_numbers' }
    *       400: { description: Ошибка формы или работники не найдены или без отдела }
    *       403: { description: Нет доступа }
    *       409: { description: Конфликт табельного номера или несколько работников с таким ФИО }
@@ -472,9 +417,10 @@ export function timesheetFeatures({ loadTimesheet, saveMarks }) {
       })
       const today = toLocalDateStr(new Date())
       const groups = new Map()
+      const filledDays = new Set()
       for (const employee of imported.employees) {
         const known = matches.get(employee.staffNumber)
-        if (!groups.has(known.department_id)) groups.set(known.department_id, { staffRows: [], marks: new Map(), filledDays: new Set() })
+        if (!groups.has(known.department_id)) groups.set(known.department_id, { staffRows: [], marks: new Map() })
         const group = groups.get(known.department_id)
         const staffRow = { employee_id: known.id, staff_number: employee.staffNumber }
         group.staffRows.push(staffRow)
@@ -483,37 +429,60 @@ export function timesheetFeatures({ loadTimesheet, saveMarks }) {
             if (entry.code) throw new ValidationError(`В файле заполнена будущая дата ${entry.date}`)
             continue
           }
-          if (known.hourly && MINUTE_CODES.includes(entry.code) && !entry.minutes) throw new ValidationError(`Заполните часы ${employee.staffNumber} за ${entry.date}`)
+          if (known.hourly && MINUTE_CODES.includes(entry.code) && entry.minutes == null) throw new ValidationError(`Заполните часы ${employee.staffNumber} за ${entry.date}`)
           if (!group.marks.has(entry.date)) group.marks.set(entry.date, new Map())
           group.marks.get(entry.date).set(timesheetRowKey(known.id, employee.staffNumber), { ...entry, ...staffRow })
-          if (entry.code) group.filledDays.add(entry.date)
+          if (entry.code) filledDays.add(entry.date)
         }
       }
-      const markedDepartments = [...groups].filter(([, group]) => group.filledDays.size).map(([id]) => id)
-      if (!markedDepartments.length) throw new ValidationError('В файле нет заполненных отметок')
+      if (!filledDays.size) throw new ValidationError('В файле нет заполненных отметок')
       const { rows: departments } = await db.query(
         'SELECT id FROM departments WHERE organization_id = $1 AND id = ANY($2::int[]) AND ($3 OR NOT is_test) ORDER BY id FOR UPDATE',
-        [orgId, markedDepartments, includeTest]
+        [orgId, [...groups.keys()], includeTest]
       )
-      if (departments.length !== markedDepartments.length) throw new ValidationError('Состав отделов изменился. Повторите импорт')
+      if (departments.length !== groups.size) throw new ValidationError('Состав отделов изменился. Повторите импорт')
       for (let offset = 0; offset < assignments.length; offset += 1000) {
         await saveTimesheetEmployeeSettings(db, req, assignments.slice(offset, offset + 1000))
       }
       const createdSheets = []
       for (const { id } of departments) {
-        const { staffRows, marks, filledDays } = groups.get(id)
+        const { staffRows, marks } = groups.get(id)
         const ids = [...new Set(staffRows.map(row => row.employee_id))]
-        const { rows: [created] } = await db.query(`INSERT INTO timesheets (department_id, organization_id, year, month, version, number, document_date, kind, period, created_by)
-          SELECT $1,$2,$3,$4,COALESCE(MAX(version),0)+1,$5,$6,$7,$8,$9 FROM timesheets
-          WHERE department_id = $1 AND year = $3 AND month = $4 RETURNING *`,
-          [id, orgId, imported.year, imported.month, imported.number, imported.document_date, imported.kind, imported.period, req.user.id])
-        for (const date of filledDays) {
-          await saveMarks(db, created, date, marks.get(date), true, req.user.id)
-          await db.query(`INSERT INTO timesheet_days (timesheet_id, date, status, employee_ids, staff_rows)
-            VALUES ($1,$2,'approved',$3,$4)`, [created.id, date, ids, JSON.stringify(staffRows)])
+        let sheet = (await db.query(
+          `INSERT INTO timesheets (department_id, organization_id, year, month, number, document_date, kind, period, created_by)
+           SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9 WHERE NOT EXISTS (SELECT 1 FROM timesheets WHERE department_id = $1 AND year = $3 AND month = $4)
+           ON CONFLICT (department_id, year, month, version) DO NOTHING RETURNING *`,
+          [id, orgId, imported.year, imported.month, imported.number, imported.document_date, imported.kind, imported.period, req.user.id]
+        )).rows[0]
+        if (!sheet) {
+          sheet = (await db.query(
+            'SELECT * FROM timesheets WHERE department_id = $1 AND year = $2 AND month = $3 ORDER BY version DESC LIMIT 1',
+            [id, imported.year, imported.month]
+          )).rows[0]
         }
-        await auditTimesheet(db, created, req.user.id, 'Импорт', { filename: req.file.originalname, number: imported.number, employees: ids.length })
-        createdSheets.push(created)
+        if (!sheet) throw new ConflictError('Табель за этот месяц уже существует')
+        if (sheet.kind !== imported.kind || sheet.number !== imported.number || sheet.document_date !== imported.document_date
+          || (sheet.period !== 'month' && imported.period === 'month')) {
+          const period = sheet.period === 'month' || imported.period === 'month' ? 'month' : 'half'
+          const { rows: [updated] } = await db.query(
+            'UPDATE timesheets SET number = $2, document_date = $3, kind = $4, period = $5, updated_by = $6, updated_at = NOW() WHERE id = $1 RETURNING *',
+            [sheet.id, imported.number, imported.document_date, imported.kind, period, req.user.id]
+          )
+          sheet = updated
+        }
+        for (const date of filledDays) {
+          await saveMarks(db, sheet, date, marks.get(date), true, req.user.id)
+          await db.query(
+            `INSERT INTO timesheet_days (timesheet_id, date, status, employee_ids, staff_rows, submitted_by)
+             VALUES ($1,$2,'approved',$3,$4,$5)
+             ON CONFLICT (timesheet_id, date) DO UPDATE
+             SET status = 'approved', employee_ids = EXCLUDED.employee_ids, staff_rows = EXCLUDED.staff_rows,
+                 submitted_by = EXCLUDED.submitted_by, reason = NULL, revision = timesheet_days.revision + 1`,
+            [sheet.id, date, ids, JSON.stringify(staffRows), req.user.id]
+          )
+        }
+        await auditTimesheet(db, sheet, req.user.id, 'Импорт', { filename: req.file.originalname, number: imported.number, employees: ids.length })
+        createdSheets.push(sheet)
       }
       return { sheets: createdSheets, assignedCount }
     })

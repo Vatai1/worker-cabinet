@@ -2501,13 +2501,17 @@ async function migrateMembershipDepartmentSync(db) {
   }
 }
 
-async function migrateNotificationDelivery(db) {
+export async function migrateNotificationDelivery(db) {
   for (const column of [
     'next_attempt_at TIMESTAMPTZ',
     'locked_at TIMESTAMPTZ',
     'push_status VARCHAR(20)',
     'push_locked_at TIMESTAMPTZ',
     'push_sent_at TIMESTAMPTZ',
+    'email_recipient TEXT',
+    'email_subject TEXT',
+    'email_message_id TEXT',
+    'email_last_attempt_at TIMESTAMPTZ',
   ]) {
     await db.query(`ALTER TABLE notification_queue ADD COLUMN IF NOT EXISTS ${column}`)
   }
@@ -2515,6 +2519,8 @@ async function migrateNotificationDelivery(db) {
     WHERE channel = 'email' AND status IN ('pending', 'processing')`)
   await db.query(`CREATE INDEX IF NOT EXISTS idx_notification_queue_push_due ON notification_queue (id)
     WHERE push_status IN ('pending', 'processing')`)
+  await db.query(`CREATE INDEX IF NOT EXISTS idx_notification_queue_email_log ON notification_queue (created_at DESC, id DESC)
+    WHERE channel = 'email'`)
   await db.query(`
     CREATE OR REPLACE FUNCTION notify_notification_created() RETURNS trigger AS $$
     BEGIN

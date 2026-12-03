@@ -6,4 +6,5 @@ export default defineConfig({
   plugins: [react()],
   resolve: { alias: { '@': fileURLToPath(new URL('../../../', import.meta.url)) } },
   optimizeDeps: { entries: ['e2e/timesheet/visual/index.html'] },
+  server: { allowedHosts: ['host.docker.internal'] },
 })
