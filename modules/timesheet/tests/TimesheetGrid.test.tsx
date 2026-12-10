@@ -47,6 +47,38 @@ describe('Сетка табеля', () => {
     })
   })
 
+  it('показывает популярные коды первыми с бейджами цветов легенды и ищет по коду', async () => {
+    const user = userEvent.setup()
+    render(<TimesheetGrid sheet={makeTimesheet()} selectedDate={TIMESHEET_DATE} editable />)
+
+    const trigger = screen.getByRole('combobox', { name: `Отметка за ${TIMESHEET_DATE} — Иванов Алексей · 0047` })
+    await user.click(trigger)
+
+    expect(screen.getByText('Часто используемые')).toBeVisible()
+    expect(screen.getByText('Другие коды')).toBeVisible()
+    expect(screen.getAllByRole('option').map(option => option.dataset.value)).toEqual([
+      '', 'Я', 'НН', 'Б', 'К', 'РП', 'Н', 'Г', 'С', 'П', 'ВУ', 'ОН', 'Ц', 'А', 'КР', 'ФК',
+    ])
+    expect(within(screen.getByRole('option', { name: /^НН —/ })).getByText('НН', { exact: true })).toHaveClass('bg-red-100', 'text-red-700')
+
+    await user.type(screen.getByRole('combobox', { name: 'Поиск кода…' }), 'ВУ')
+    expect(screen.getAllByRole('option')).toHaveLength(1)
+    expect(screen.getByRole('option', { name: /^ВУ —/ }).dataset.value).toBe('ВУ')
+    await user.click(screen.getByRole('option', { name: /^ВУ —/ }))
+    expect(within(trigger).getByText('ВУ', { exact: true })).toHaveClass('bg-sky-100', 'text-sky-700')
+  })
+
+  it('меняет часы и минуты кнопками счётчика', async () => {
+    const user = userEvent.setup()
+    render(<TimesheetGrid sheet={makeTimesheet()} selectedDate={TIMESHEET_DATE} editable />)
+
+    await user.click(screen.getByRole('button', { name: 'Указать часы — Иванов Алексей · 0012' }))
+    await user.click(screen.getByRole('button', { name: `Увеличить часы за ${TIMESHEET_DATE} — Иванов Алексей · 0012` }))
+    expect(screen.getByRole('spinbutton', { name: `Часы за ${TIMESHEET_DATE} — Иванов Алексей · 0012` })).toHaveValue(1)
+    await user.click(screen.getByRole('button', { name: `Увеличить минуты за ${TIMESHEET_DATE} — Иванов Алексей · 0012` }))
+    expect(screen.getByRole('spinbutton', { name: `Минуты за ${TIMESHEET_DATE} — Иванов Алексей · 0012` })).toHaveValue(1)
+  })
+
   it('ограничивает введённое время 24 часами при отправке', async () => {
     const user = userEvent.setup()
     const onSaved = vi.fn()

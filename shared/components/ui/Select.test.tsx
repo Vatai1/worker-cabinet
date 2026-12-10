@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import '@testing-library/jest-dom/vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Select } from './Select'
@@ -48,6 +49,24 @@ describe('Единые селекты', () => {
     await user.keyboard('{ArrowDown}{ArrowDown}{Enter}')
     expect(onChange).toHaveBeenCalledWith('3')
     expect(document.activeElement).toBe(trigger)
+  })
+
+  it('показывает бейджи вариантов в триггере и списке', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    const badgeOptions = [
+      { value: 'ya', label: 'Явка', badge: 'Я', badgeClass: 'bg-blue-100 text-blue-700' },
+      { value: 'nn', label: 'Неявки', badge: 'НН', badgeClass: 'bg-red-100 text-red-700' },
+    ]
+    render(<SelectDropdown aria-label="Код" options={badgeOptions} value="ya" onChange={onChange} />)
+    const trigger = screen.getByRole('combobox', { name: 'Код' })
+    expect(within(trigger).getByText('Я')).toHaveClass('bg-blue-100')
+    await user.click(trigger)
+    const option = screen.getByRole('option', { name: 'НН — Неявки' })
+    expect(within(option).getByText('НН')).toHaveClass('bg-red-100')
+    await user.click(option)
+    expect(onChange).toHaveBeenCalledWith('nn')
+    expect(screen.queryByRole('listbox')).toBeNull()
   })
 
   it('поддерживает Home, End и набор начала названия', async () => {

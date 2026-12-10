@@ -12,6 +12,15 @@ export interface SelectOption {
   disabled?: boolean
   title?: string
   group?: string
+  badge?: string
+  badgeClass?: string
+}
+
+function matchesQuery(option: SelectOption, raw: string) {
+  const query = raw.trim().toLocaleLowerCase('ru')
+  if (!query) return true
+  return option.label.toLocaleLowerCase('ru').includes(query)
+    || (option.badge !== undefined && option.badge.toLocaleLowerCase('ru').includes(query))
 }
 
 interface Props extends AriaAttributes {
@@ -28,9 +37,10 @@ interface Props extends AriaAttributes {
   id?: string
   className?: string
   variant?: 'default' | 'cell'
+  popupMinWidth?: number
 }
 
-export function SelectControl({ options, selected, onChange, label, placeholder, multiple = false, searchable = false, searchPlaceholder = 'Поиск…', clearLabel, disabled = false, id, className, variant = 'default', ...ariaProps }: Props) {
+export function SelectControl({ options, selected, onChange, label, placeholder, multiple = false, searchable = false, searchPlaceholder = 'Поиск…', clearLabel, disabled = false, id, className, variant = 'default', popupMinWidth = 240, ...ariaProps }: Props) {
   const generatedId = useId()
   const controlId = id || generatedId
   const listId = `${controlId}-options`
@@ -42,9 +52,10 @@ export function SelectControl({ options, selected, onChange, label, placeholder,
   const [activeIndex, setActiveIndex] = useState(0)
   const [position, setPosition] = useState<CSSProperties>({ visibility: 'hidden' })
   const typeahead = useRef({ text: '', time: 0 })
-  const filtered = options.filter(option => !search.trim() || option.label.toLocaleLowerCase('ru').includes(search.trim().toLocaleLowerCase('ru')))
+  const filtered = options.filter(option => matchesQuery(option, search))
   const items: (SelectOption & { clear: boolean })[] = clearLabel ? [{ value: '', label: clearLabel, clear: true }, ...filtered.map(option => ({ ...option, clear: false }))] : filtered.map(option => ({ ...option, clear: false }))
   const activeId = items[activeIndex] ? `${listId}-${activeIndex}` : undefined
+  const badgeOption = multiple ? undefined : options.find(option => selected.includes(option.value))
 
   const close = (restoreFocus = false) => {
     setOpen(false)
@@ -81,7 +92,7 @@ export function SelectControl({ options, selected, onChange, label, placeholder,
       const above = rect.top - 12
       const upwards = below < 220 && above > below
       const maxHeight = Math.max(0, Math.min(360, upwards ? above : below))
-      const width = Math.min(Math.max(rect.width, 240), viewportWidth - 24)
+      const width = Math.min(Math.max(rect.width, popupMinWidth), viewportWidth - 24)
       setPosition({ position: 'fixed', zIndex, left: Math.max(12, Math.min(rect.left, viewportWidth - width - 12)), width, maxHeight, ...(upwards ? { bottom: viewportHeight - rect.top + 6 } : { top: rect.bottom + 6 }) })
     }
     updatePosition()
@@ -111,7 +122,7 @@ export function SelectControl({ options, selected, onChange, label, placeholder,
       window.removeEventListener('scroll', onScroll, true)
       window.visualViewport?.removeEventListener('resize', updatePosition)
     }
-  }, [open, disabled, searchable])
+  }, [open, disabled, searchable, popupMinWidth])
 
   useLayoutEffect(() => {
     if (!open || disabled || position.maxHeight === undefined) return
@@ -176,7 +187,7 @@ export function SelectControl({ options, selected, onChange, label, placeholder,
       const now = Date.now()
       const query = (now - typeahead.current.time < 700 ? typeahead.current.text : '') + event.key.toLocaleLowerCase('ru')
       typeahead.current = { text: query, time: now }
-      const index = items.findIndex(option => !option.disabled && option.label.toLocaleLowerCase('ru').startsWith(query))
+      const index = items.findIndex(option => !option.disabled && (option.label.toLocaleLowerCase('ru').startsWith(query) || (option.badge !== undefined && option.badge.toLocaleLowerCase('ru').startsWith(query))))
       if (index >= 0) setActiveIndex(index)
     }
   }
@@ -208,7 +219,11 @@ export function SelectControl({ options, selected, onChange, label, placeholder,
           className
         )}
       >
-        <span className="min-w-0 flex-1 truncate">{label}</span>
+        {badgeOption?.badge ? (
+          <span className={cn('inline-flex h-5 min-w-7 shrink-0 items-center justify-center rounded-md font-mono text-[11px] font-bold', badgeOption.badgeClass)}>{badgeOption.badge}</span>
+        ) : (
+          <span className="min-w-0 flex-1 truncate">{label}</span>
+        )}
         <ChevronDown aria-hidden="true" className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none', expanded && 'rotate-180', variant === 'cell' && 'h-3 w-3')} />
       </button>
       {expanded && createPortal(
@@ -235,7 +250,7 @@ export function SelectControl({ options, selected, onChange, label, placeholder,
                 value={search}
                 onChange={event => {
                   setSearch(event.target.value)
-                  setActiveIndex(clearLabel ? 0 : Math.max(0, options.filter(option => option.label.toLocaleLowerCase('ru').includes(event.target.value.trim().toLocaleLowerCase('ru'))).findIndex(option => !option.disabled)))
+                  setActiveIndex(clearLabel ? 0 : Math.max(0, options.filter(option => matchesQuery(option, event.target.value)).findIndex(option => !option.disabled)))
                 }}
                 placeholder={searchPlaceholder}
                 className="h-9 w-full rounded-lg border border-transparent bg-muted/50 pl-9 pr-3 text-sm outline-none placeholder:text-muted-foreground focus:border-primary/30 focus:ring-2 focus:ring-primary/10"
@@ -255,6 +270,7 @@ export function SelectControl({ options, selected, onChange, label, placeholder,
                     data-value={option.value}
                     aria-selected={checked}
                     aria-disabled={option.disabled || undefined}
+                    aria-label={option.badge ? `${option.badge} — ${option.label}` : undefined}
                     title={option.title}
                     onMouseDown={event => event.preventDefault()}
                     onMouseMove={() => { if (!option.disabled && activeIndex !== index) setActiveIndex(index) }}
@@ -268,6 +284,7 @@ export function SelectControl({ options, selected, onChange, label, placeholder,
                     )}
                   >
                     {multiple && <span aria-hidden="true" className={cn('flex h-4 w-4 shrink-0 items-center justify-center rounded border border-input', checked && 'border-primary bg-primary text-primary-foreground')}>{checked && <Check className="h-3 w-3" />}</span>}
+                    {option.badge && <span className={cn('inline-flex h-6 min-w-8 shrink-0 items-center justify-center rounded-md font-mono text-xs font-bold', option.badgeClass)}>{option.badge}</span>}
                     <span className="min-w-0 flex-1 whitespace-normal break-words">{option.label}</span>
                     {!multiple && <Check aria-hidden="true" className={cn('h-4 w-4 shrink-0 text-primary', !checked && 'invisible')} />}
                   </div>

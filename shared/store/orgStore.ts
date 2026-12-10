@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { apiGet, apiPut } from '@/shared/lib/apiClient'
-import { getCookie, setCookie } from '@/shared/lib/cookies'
+import { persistActiveOrg, readActiveOrgId } from '@/shared/lib/activeOrg'
 
 export interface Organization {
   id: number
@@ -28,7 +28,7 @@ interface OrgStore {
 
 export const useOrgStore = create<OrgStore>((set, get) => ({
   organizations: [],
-  currentOrgId: getCookie('active_org_id') ? parseInt(getCookie('active_org_id')!) : null,
+  currentOrgId: readActiveOrgId(),
   loaded: false,
   loading: false,
   error: null,
@@ -41,7 +41,7 @@ export const useOrgStore = create<OrgStore>((set, get) => ({
       const orgs = await apiGet<Organization[]>('/organizations')
       const currentId = get().currentOrgId
       if (orgs.length > 0 && !orgs.some(o => o.id === currentId)) {
-        setCookie('active_org_id', String(orgs[0].id))
+        persistActiveOrg(orgs[0].id)
         set({ organizations: orgs, currentOrgId: orgs[0].id, loading: false, loaded: true })
       } else {
         set({ organizations: orgs, loading: false, loaded: true })
@@ -57,7 +57,7 @@ export const useOrgStore = create<OrgStore>((set, get) => ({
   },
 
   setCurrentOrg: (id: number) => {
-    setCookie('active_org_id', String(id))
+    persistActiveOrg(id)
     set({ currentOrgId: id })
     window.location.reload()
   },

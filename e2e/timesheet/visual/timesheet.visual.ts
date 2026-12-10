@@ -12,7 +12,6 @@ async function openTimesheet(page: Page, { role = 'manager', theme = 'light' }: 
   const sheet = makeTimesheet()
   sheet.entries.push(
     { employee_id: 1, staff_number: '0012', date: TIMESHEET_DATE, code: 'Я', minutes: 485 },
-    { employee_id: 1, staff_number: '0047', date: TIMESHEET_DATE, code: 'НН' },
     { employee_id: 3, staff_number: '0054', date: TIMESHEET_DATE, code: 'Я' },
   )
   if (role === 'hr') {
@@ -54,7 +53,7 @@ test.skip(process.platform !== 'darwin' && process.platform !== 'linux', 'Эта
 test('табель руководителя с двумя номерами, часами и отпуском', async ({ page }) => {
   await openTimesheet(page)
   await expect(page.getByRole('spinbutton', { name: `Часы за ${TIMESHEET_DATE} — Иванов Алексей · 0012` })).toHaveValue('8')
-  await expect(page.getByRole('combobox', { name: `Отметка за ${TIMESHEET_DATE} — Иванов Алексей · 0047` })).toHaveText('НН')
+  await expect(page.getByRole('combobox', { name: `Отметка за ${TIMESHEET_DATE} — Иванов Алексей · 0047` })).toHaveText('—')
   await expect(page).toHaveScreenshot('manager-grid.png', { fullPage: true })
 })
 

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/shared/components/ui/Button'
+import { NumberStepper } from '@/shared/components/ui/NumberStepper'
 import { SelectDropdown } from '@/shared/components/ui/SelectDropdown'
 import { Send } from 'lucide-react'
-import { ATTENDANCE_CODES, CODE_COLORS, MINUTE_CODES } from '@/shared/lib/timesheetCodes'
+import { ATTENDANCE_CODES, CODE_COLORS, MINUTE_CODES, POPULAR_CODES, sortByPopularity } from '@/shared/lib/timesheetCodes'
 import { getAuthHeaders } from '@/shared/lib/authHeaders'
 import { getErrorMessage, personName } from '@/shared/lib/utils'
 import { API_BASE_URL } from '@/shared/lib/api'
@@ -125,14 +126,21 @@ export function TimesheetGrid({ sheet, selectedDate, editable = false, onSaved }
   const allowedCodes = workingDay ? ATTENDANCE_CODES : ATTENDANCE_CODES.filter(item => item.code === 'РП')
   const markOptions = [
     { value: '', label: workingDay ? 'Без отметки' : 'В — Выходной', shortLabel: workingDay ? '—' : 'В' },
-    ...allowedCodes.map(item => ({ value: item.code, label: `${item.code} — ${item.label}`, shortLabel: item.code })),
+    ...sortByPopularity(allowedCodes).map(item => ({
+      value: item.code,
+      label: item.label,
+      shortLabel: item.code,
+      badge: item.code,
+      badgeClass: CODE_COLORS[item.code],
+      group: POPULAR_CODES.includes(item.code) ? 'Часто используемые' : 'Другие коды',
+    })),
   ]
   const hourlyMarkOptions = markOptions.map(option => option.value === 'Я'
     ? { ...option, label: 'Указать часы работы', shortLabel: 'Часы' }
     : option)
   const attendanceRows = employees.filter(employee => !employee.hourly).map(employee => rowKey(employee.id, employee.staff_number))
   const hasHourlyEmployees = attendanceRows.length < employees.length
-  const editableColumnWidth = hasHourlyEmployees ? 'w-16' : 'w-12'
+  const editableColumnWidth = 'w-20'
   const dates = Array.from({ length: sheet.period === 'half' ? 15 : new Date(year, month, 0).getDate() }, (_, i) =>
     `${year}-${String(month).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`)
   const hasChanges = Object.keys(changes).length > 0
@@ -313,15 +321,40 @@ export function TimesheetGrid({ sheet, selectedDate, editable = false, onSaved }
                             placeholder={code ?? '—'}
                             value={code === 'В' && !workingDay ? '' : code ?? ''}
                             disabled={!!working}
+                            searchPlaceholder="Поиск кода…"
+                            popupMinWidth={320}
                             onChange={value => {
                               if (value === 'Я' && employee.hourly) editHours(key)
                               else changeCode(key, value || null)
                             }}
-                            className="mx-auto h-7 w-[calc(100%-0.25rem)] min-w-0 justify-center gap-0.5 rounded-md border-border/70 bg-card/70 px-0.5 py-0 text-xs font-semibold text-current [&_svg]:size-2.5"
+                            className="relative mx-auto h-8 w-[calc(100%-0.25rem)] min-w-0 gap-1 rounded-lg px-1 py-0.5 text-xs font-semibold [&>span]:text-center [&_svg]:absolute [&_svg]:right-1 [&_svg]:size-3 [&_svg]:top-1/2 [&_svg]:-translate-y-1/2"
                           />
                           {code && MINUTE_CODES.includes(code) && (employee.hourly || code !== 'Я') && <div className="flex flex-col gap-1 pb-1">
-                            <input ref={focusHoursFor === key ? hoursInput : undefined} type="number" min={0} max={24} aria-label={`Часы за ${date} — ${name}`} placeholder="ч" value={minutes == null ? '' : Math.floor(minutes / 60)} disabled={!!working} onChange={e => changeTime(key, Number(e.target.value), (minutes ?? 0) % 60)} className="w-full bg-background text-center" />
-                            <input type="number" min={0} max={59} aria-label={`Минуты за ${date} — ${name}`} placeholder="м" value={minutes == null ? '' : minutes % 60} disabled={!!working} onChange={e => changeTime(key, Math.floor((minutes ?? 0) / 60), Number(e.target.value))} className="w-full bg-background text-center" />
+                            <NumberStepper
+                              ref={focusHoursFor === key ? hoursInput : undefined}
+                              aria-label={`Часы за ${date} — ${name}`}
+                              placeholder="ч"
+                              min={0}
+                              max={24}
+                              value={minutes == null ? null : Math.floor(minutes / 60)}
+                              disabled={!!working}
+                              decreaseLabel={`Уменьшить часы за ${date} — ${name}`}
+                              increaseLabel={`Увеличить часы за ${date} — ${name}`}
+                              onChange={value => changeTime(key, value, (minutes ?? 0) % 60)}
+                              className="mx-auto w-[calc(100%-0.25rem)]"
+                            />
+                            <NumberStepper
+                              aria-label={`Минуты за ${date} — ${name}`}
+                              placeholder="м"
+                              min={0}
+                              max={59}
+                              value={minutes == null ? null : minutes % 60}
+                              disabled={!!working}
+                              decreaseLabel={`Уменьшить минуты за ${date} — ${name}`}
+                              increaseLabel={`Увеличить минуты за ${date} — ${name}`}
+                              onChange={value => changeTime(key, Math.floor((minutes ?? 0) / 60), value)}
+                              className="mx-auto w-[calc(100%-0.25rem)]"
+                            />
                           </div>}
                           </>
                         ) : <span className="block py-2 font-semibold">

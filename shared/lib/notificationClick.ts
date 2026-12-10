@@ -2,7 +2,7 @@ import { getNotificationTarget, type NotificationLike } from '@/shared/lib/notif
 import { markNotificationRead } from '@/shared/lib/notificationsApi'
 import { infoDialog } from '@/shared/components/ConfirmDialog'
 import { useOrgStore } from '@/shared/store/orgStore'
-import { setCookie } from '@/shared/lib/cookies'
+import { persistActiveOrg } from '@/shared/lib/activeOrg'
 
 interface ClickableNotification extends NotificationLike {
   id: number
@@ -40,7 +40,7 @@ export async function openNotification(
       const { currentOrgId, organizations } = useOrgStore.getState()
       if (orgId !== currentOrgId && organizations.some(org => org.id === orgId)) {
         const marked = !n.read_at && await markNotificationRead(n.id).then(() => true, () => false)
-        setCookie('active_org_id', String(orgId))
+        persistActiveOrg(orgId)
         window.location.assign(target.path)
         return marked
       }

@@ -96,7 +96,7 @@ test('UC-02: HR массово меняет учёт и номера; руков
   await page.getByRole('button', { name: `Указать часы — ${firstRow}`, exact: true }).click()
   await expect(hours).toBeFocused()
   const managerMark = page.getByRole('combobox', { name: `Отметка за ${today} — Табельников Антон`, exact: true })
-  await chooseOption(managerMark, 'Указать часы работы')
+  await chooseOption(managerMark, 'Я — Указать часы работы')
   await expect(page.getByRole('spinbutton', { name: `Часы за ${today} — Табельников Антон`, exact: true })).toBeFocused()
   await chooseOption(managerMark, /^НН — Неявки/)
   await chooseOption(page.getByRole('combobox', { name: `Отметка за ${today} — Почасовой Иван · ${additionalNumber}`, exact: true }), /^НН — Неявки/)

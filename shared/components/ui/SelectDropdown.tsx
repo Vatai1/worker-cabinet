@@ -15,6 +15,7 @@ export interface SelectDropdownProps extends AriaAttributes {
   searchable?: boolean
   searchPlaceholder?: string
   variant?: 'default' | 'cell'
+  popupMinWidth?: number
 }
 
 export function SelectDropdown({ options, value, onChange, placeholder = 'Выберите…', searchable, ...props }: SelectDropdownProps) {
