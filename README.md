@@ -177,7 +177,6 @@ npm run test:visual
 - [deploy/docker-compose.frontend.yml](deploy/docker-compose.frontend.yml) — интерфейс и nginx.
 - [deploy/docker-compose.backend.yml](deploy/docker-compose.backend.yml) — API, воркер уведомлений и серверные сервисы.
 - [deploy/.env.app.example](deploy/.env.app.example) и [deploy/.env.backend.example](deploy/.env.backend.example) — примеры конфигурации.
-- [deploy/agent/README.md](deploy/agent/README.md) — обновление серверов через сервис развёртывания, образы и каталог релизов.
 
 Общая документация размещена в [deploy/README.md](deploy/README.md). При подготовке окружения сверяйте команды с Compose-файлами в текущем репозитории.
 
@@ -200,7 +199,7 @@ worker-cabinet/
 ├── modules/             Бизнес-модули
 ├── shared/              Общие компоненты, API-клиент, утилиты и типы
 ├── e2e/                 Браузерные и визуальные тесты
-├── deploy/              Compose, nginx и сервис развёртывания
+├── deploy/              Compose-файлы и nginx
 ├── docker/              Конфигурация инфраструктуры и агентов
 └── scripts/             Вспомогательные скрипты
 ```
