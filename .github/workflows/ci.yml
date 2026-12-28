@@ -1,0 +1,306 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      update_snapshots:
+        description: 'Визуальные тесты: перезаписать эталонные скриншоты и приложить их артефактом'
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      update_snapshots:
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: 26
+
+jobs:
+  frontend:
+    name: Фронтенд — lint, typecheck, тесты, сборка
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Установить зависимости
+        run: npm ci
+
+      - name: Линт
+        run: npm run lint
+
+      - name: Типы
+        run: npm run typecheck
+
+      - name: Компонентные тесты
+        run: npm run test:components
+
+      - name: Сборка
+        run: npm run build
+
+  backend:
+    name: Бэкенд — синтаксис, миграции, интеграционные тесты
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services: &backend-services
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: worker_cabinet
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d worker_cabinet"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      minio:
+        image: bitnamilegacy/minio:2025.7.23-debian-12-r5
+        env:
+          MINIO_ROOT_USER: minioadmin
+          MINIO_ROOT_PASSWORD: minioadmin123
+        ports:
+          - 9000:9000
+        options: >-
+          --health-cmd "curl -f http://localhost:9000/minio/health/live"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env: &backend-env
+      NODE_ENV: development
+      PORT: 5000
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_NAME: worker_cabinet
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_SSL: 'false'
+      S3_ENDPOINT: http://localhost:9000
+      S3_PUBLIC_URL: ''
+      S3_ACCESS_KEY: minioadmin
+      S3_SECRET_KEY: minioadmin123
+      S3_BUCKET: worker-cabinet-ci
+      VAPID_SUBJECT: mailto:ci@example.com
+      KEYCLOAK_URL: ''
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Установить зависимости
+        run: npm --prefix backend ci
+
+      - name: Синтаксис всех файлов backend/src
+        run: find backend/src -name '*.js' -print0 | xargs -0 -n 1 node --check
+
+      - name: Сгенерировать JWT_SECRET и ключи VAPID
+        working-directory: backend
+        run: |
+          {
+            echo "JWT_SECRET=$(openssl rand -hex 32)"
+            node --input-type=module -e "import webpush from 'web-push'; const k = webpush.generateVAPIDKeys(); console.log('VAPID_PUBLIC_KEY=' + k.publicKey); console.log('VAPID_PRIVATE_KEY=' + k.privateKey)"
+          } >> "$GITHUB_ENV"
+
+      - name: Миграции
+        run: npm --prefix backend run migrate
+
+      - name: Демонстрационные данные
+        run: npm --prefix backend run seed
+
+      - name: Запустить API
+        working-directory: backend
+        run: |
+          node src/server.js > ../backend-server.log 2>&1 &
+          echo $! > ../backend.pid
+
+      - name: Дождаться готовности API
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:5000/api/health > /dev/null; then
+              echo "API готов через ${i} с"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::API не ответил на /api/health за 60 с"
+          tail -n 50 backend-server.log
+          exit 1
+
+      - name: Интеграционные тесты
+        run: npm --prefix backend run test:all
+
+      - name: Лог API
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-server-log
+          path: backend-server.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  e2e:
+    name: E2E — Playwright на полном стеке
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services: *backend-services
+    env: *backend-env
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            backend/package-lock.json
+
+      - name: Установить зависимости
+        run: |
+          npm ci
+          npm --prefix backend ci
+
+      - name: Установить Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Сгенерировать JWT_SECRET и ключи VAPID
+        working-directory: backend
+        run: |
+          {
+            echo "JWT_SECRET=$(openssl rand -hex 32)"
+            node --input-type=module -e "import webpush from 'web-push'; const k = webpush.generateVAPIDKeys(); console.log('VAPID_PUBLIC_KEY=' + k.publicKey); console.log('VAPID_PRIVATE_KEY=' + k.privateKey)"
+          } >> "$GITHUB_ENV"
+
+      - name: Миграции
+        run: npm --prefix backend run migrate
+
+      - name: Демонстрационные данные
+        run: npm --prefix backend run seed
+
+      - name: Запустить API
+        working-directory: backend
+        run: |
+          node src/server.js > ../backend-server.log 2>&1 &
+          echo $! > ../backend.pid
+
+      - name: Дождаться готовности API
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:5000/api/health > /dev/null; then
+              echo "API готов через ${i} с"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::API не ответил на /api/health за 60 с"
+          tail -n 50 backend-server.log
+          exit 1
+
+      - name: E2E-тесты
+        env:
+          BROWSER: none
+        run: npm run test:ci
+
+      - name: Результаты E2E и лог API
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-failure
+          path: |
+            test-results/
+            playwright-report/
+            backend-server.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  visual:
+    name: Визуальные тесты — скриншоты табеля
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+      options: --user root
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Установить зависимости
+        run: npm ci
+
+      - name: Визуальные тесты
+        run: npm run test:visual -- --reporter=line ${{ inputs.update_snapshots == true && '--update-snapshots' || '' }}
+
+      - name: Эталонные скриншоты
+        if: inputs.update_snapshots == true
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-snapshots
+          path: e2e/timesheet/visual/timesheet.visual.ts-snapshots/*-linux.png
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Отличия от эталонов
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-diff
+          path: test-results/visual/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  docker:
+    name: Docker — сборка образов без публикации
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Образ фронтенда
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Dockerfile.frontend
+          push: false
+          tags: worker-cabinet-frontend:ci
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      - name: Образ бэкенда
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Dockerfile.backend
+          push: false
+          tags: worker-cabinet-backend:ci
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend

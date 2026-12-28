@@ -171,6 +171,20 @@ npm run test:visual
 
 Для браузерных сценариев с реальным API подготовьте сервер и тестовую базу; Playwright запускает Vite автоматически. Визуальные тесты табеля используют фиксированные данные и отдельный сервер на порту 4175. Интерактивный запуск тестов — `npm test`.
 
+### CI (GitHub Actions)
+
+Воркфлоу [`.github/workflows/ci.yml`](.github/workflows/ci.yml) запускается на каждый push в `main` и на каждый pull request и повторяет тестовый гейт `docker-build-push.sh`:
+
+| Задание | Что делает |
+| --- | --- |
+| Фронтенд | `npm ci`, `lint`, `typecheck`, `test:components`, `build` |
+| Бэкенд | `node --check` всех файлов `backend/src`, миграции и сид во временных PostgreSQL и MinIO, запуск API, `npm --prefix backend run test:all` |
+| E2E | Тот же стек, `npx playwright install --with-deps chromium`, `npm run test:ci` |
+| Визуальные тесты | `npm run test:visual` в образе `mcr.microsoft.com/playwright:v1.62.1-noble` с фиксированными шрифтами |
+| Docker | Сборка `Dockerfile.frontend` и `Dockerfile.backend` без публикации |
+
+Версия образа Playwright в `ci.yml` должна совпадать с версией `@playwright/test` в `package-lock.json`. Эталонные скриншоты `*-linux.png` перезаписываются ручным запуском воркфлоу с флагом «Визуальные тесты: перезаписать эталонные скриншоты»: обновлённые файлы приходят артефактом `visual-snapshots`, их нужно закоммитить. При падении бэкенда и E2E лог API, трасы и скриншоты прикрепляются артефактами.
+
 ## Развёртывание
 
 Для разделённого окружения используются:
@@ -180,6 +194,8 @@ npm run test:visual
 - [deploy/.env.app.example](deploy/.env.app.example) и [deploy/.env.backend.example](deploy/.env.backend.example) — примеры конфигурации.
 
 Общая документация размещена в [deploy/README.md](deploy/README.md). При подготовке окружения сверяйте команды с Compose-файлами в текущем репозитории.
+
+Публикация образов — воркфлоу [`.github/workflows/docker.yml`](.github/workflows/docker.yml), запуск вручную во вкладке Actions. Он прогоняет тестовый гейт из `ci.yml`, затем собирает `Dockerfile.frontend` и `Dockerfile.backend` и публикует их в Docker Hub как `<пользователь>/worker-cabinet-<frontend|backend>:<версия из package.json>` и `:latest`, аналогично `docker-build-push.sh`. Нужны секреты репозитория `DOCKERHUB_USERNAME` и `DOCKERHUB_TOKEN`; пользователь Docker Hub задаётся переменной репозитория `DOCKERHUB_USER` (по умолчанию `vatai12`). Уже опубликованная версия не перезаписывается, если не включить `force_version`; `skip_tests` пропускает тестовый гейт.
 
 ## Структура проекта
 

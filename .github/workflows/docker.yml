@@ -1,0 +1,110 @@
+name: Docker — публикация образов
+
+on:
+  workflow_dispatch:
+    inputs:
+      skip_tests:
+        description: 'Пропустить тестовый гейт (как --skip-tests в docker-build-push.sh)'
+        type: boolean
+        default: false
+      force_version:
+        description: 'Перезаписать уже опубликованный тег версии (как --force-version)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: docker-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DOCKER_USER: ${{ vars.DOCKERHUB_USER || 'vatai12' }}
+  PLATFORM: linux/amd64
+
+jobs:
+  ci:
+    name: Тестовый гейт
+    if: ${{ !inputs.skip_tests }}
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Сборка и публикация образов
+    needs: ci
+    if: ${{ always() && needs.ci.result != 'failure' && needs.ci.result != 'cancelled' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Вход в Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Версия и проверка тега
+        env:
+          FORCE_VERSION: ${{ inputs.force_version }}
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          {
+            echo "VERSION=$VERSION"
+            echo "COMMIT=${GITHUB_SHA::7}"
+          } >> "$GITHUB_ENV"
+          for image in worker-cabinet-frontend worker-cabinet-backend; do
+            ref="$DOCKER_USER/$image:$VERSION"
+            if docker buildx imagetools inspect "$ref" > /dev/null 2>&1; then
+              if [ "$FORCE_VERSION" != "true" ]; then
+                echo "::error::Версия $VERSION уже опубликована ($ref). Поднимите версию в package.json или запустите с force_version."
+                exit 1
+              fi
+              echo "Тег будет перезаписан: $ref"
+            fi
+          done
+          echo "Публикация версии $VERSION"
+
+      - name: Образ фронтенда
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Dockerfile.frontend
+          platforms: ${{ env.PLATFORM }}
+          push: true
+          tags: ${{ env.DOCKER_USER }}/worker-cabinet-frontend:${{ env.VERSION }}
+          labels: |
+            org.opencontainers.image.version=${{ env.VERSION }}
+            org.opencontainers.image.revision=${{ env.COMMIT }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      - name: Образ бэкенда
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Dockerfile.backend
+          platforms: ${{ env.PLATFORM }}
+          push: true
+          tags: ${{ env.DOCKER_USER }}/worker-cabinet-backend:${{ env.VERSION }}
+          labels: |
+            org.opencontainers.image.version=${{ env.VERSION }}
+            org.opencontainers.image.revision=${{ env.COMMIT }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Тег latest
+        run: |
+          docker buildx imagetools create -t "$DOCKER_USER/worker-cabinet-frontend:latest" "$DOCKER_USER/worker-cabinet-frontend:$VERSION"
+          docker buildx imagetools create -t "$DOCKER_USER/worker-cabinet-backend:latest" "$DOCKER_USER/worker-cabinet-backend:$VERSION"
+
+      - name: Итог
+        run: |
+          {
+            echo "### Опубликованы образы версии $VERSION"
+            echo "- \`$DOCKER_USER/worker-cabinet-frontend:$VERSION\` (+ latest)"
+            echo "- \`$DOCKER_USER/worker-cabinet-backend:$VERSION\` (+ latest)"
+            echo "- коммит $COMMIT"
+          } >> "$GITHUB_STEP_SUMMARY"
