@@ -1632,6 +1632,7 @@ async function runMigrations() {
       timesheet: 'work', onboarding: 'hr', hierarchy: 'hr',
       dictionaries: 'admin', skills: 'hr', calendar: 'admin',
       notifications: 'docs', assistant: 'general',
+      chat: 'general',
     }
     for (const [code, category] of Object.entries(categoryMap)) {
       await db.query(`UPDATE modules SET category = $1 WHERE code = $2 AND (category IS NULL OR category = 'general')`, [category, code])
@@ -1649,6 +1650,7 @@ async function runMigrations() {
       { code: 'skills', name: 'Теги', description: 'Управление тегами на профилях работников', icon: 'Tag', route: null, sort: 85, category: 'hr' },
       { code: 'calendar', name: 'Календарь', description: 'Интеграция с Outlook/EWS календарём', icon: 'CalendarDays', route: '/calendar', sort: 90, category: 'admin' },
       { code: 'notifications', name: 'Уведомления', description: 'Email-уведомления о событиях в системе', icon: 'Bell', route: '/notifications', sort: 100, category: 'docs' },
+      { code: 'chat', name: 'Чат', description: 'Государственный ИИ-чат (chat.sakhalin.gov.ru) внутри кабинета', icon: 'MessageCircle', route: '/chat', sort: 16, category: 'general' },
       { code: 'auth', name: 'Авторизация', description: 'Настройки аутентификации, авторизации и безопасности', icon: 'Lock', route: null, sort: 5, category: 'core' },
       { code: 'assistant', name: 'AI Ассистент', description: 'Кадровый AI-ассистент для ответов на вопросы работников', icon: 'Bot', route: '/assistant', sort: 15, category: 'general' },
       { code: 'appearance', name: 'Внешний вид', description: 'Тема оформления системы', icon: 'Palette', route: null, sort: 3, category: 'core' },

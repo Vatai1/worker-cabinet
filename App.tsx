@@ -40,6 +40,7 @@ const AdminPanel = lazy(() => import('@/core/admin/pages/AdminPanel').then(m => 
 const HRPanel = lazy(() => import('@/shared/pages/HRPanel').then(m => ({ default: m.HRPanel })))
 const SearchPage = lazy(() => import('@/shared/pages/SearchPage').then(m => ({ default: m.SearchPage })))
 const Assistant = lazy(() => import('@/modules/assistant/pages/Assistant').then(m => ({ default: m.Assistant })))
+const Chat = lazy(() => import('@/modules/chat/pages/Chat').then(m => ({ default: m.Chat })))
 const Inventory = lazy(() => import('@/modules/inventory/pages/Inventory').then(m => ({ default: m.Inventory })))
 
 function PageLoader() {
@@ -208,6 +209,7 @@ function App() {
                 <Route path="admin/org" element={<AdminRoute><AdminPanel mode="org" /></AdminRoute>} />
                 <Route path="admin" element={<AdminRedirect />} />
                 <Route path="assistant" element={<ModuleGuard module="assistant"><BlockOnboardingRoute><Assistant /></BlockOnboardingRoute></ModuleGuard>} />
+                <Route path="chat" element={<ModuleGuard module="chat"><BlockOnboardingRoute><Chat /></BlockOnboardingRoute></ModuleGuard>} />
                 <Route path="inventory" element={<ModuleGuard module="inventory"><BlockOnboardingRoute><Inventory /></BlockOnboardingRoute></ModuleGuard>} />
                 <Route path="knowledge" element={<ModuleGuard module="knowledge"><BlockOnboardingRoute><KnowledgeBase /></BlockOnboardingRoute></ModuleGuard>} />
                 <Route path="knowledge/:id" element={<ModuleGuard module="knowledge"><BlockOnboardingRoute><KnowledgeArticlePage /></BlockOnboardingRoute></ModuleGuard>} />
