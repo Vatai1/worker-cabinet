@@ -38,6 +38,15 @@ const [E_S, E_E] = span(70)
 const F_OFFSET = workdayOffset(80)
 const F_S = iso(F_OFFSET), F_E = iso(F_OFFSET + 4)
 
+const HOL_START_DAY = '05'
+const HOL_END_DAY = '20'
+const HOL_HOLIDAY_DAYS = ['05', '06', '07', '08']
+const HOL_NOTICE_MARGIN_DAYS = 20
+interface CalendarDay { day: string; kind: string; description: string | null }
+let holStart = ''
+let holEnd = ''
+let holCalendarBefore: CalendarDay[] = []
+
 let api: APIRequestContext
 let empToken = ''
 let mgrToken = ''
@@ -132,6 +141,47 @@ async function cleanupE2EData() {
   await cancelTestVacations()
   await deleteTestRestrictions()
   await deleteTestTemplates()
+}
+
+async function prepareHolidayMonth() {
+  const holYear = new Date().getFullYear() + 1
+  const headers = { ...ORG, Authorization: `Bearer ${admToken}` }
+  const cal = await api.get(`${API}/vacation/production-calendar?year=${holYear}`, { headers })
+  const calDays = ((await cal.json()) as { days: CalendarDay[] }).days
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const month = [12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1].find((m) => {
+    const start = new Date(holYear, m - 1, Number(HOL_START_DAY))
+    const farEnough = start.getTime() - today.getTime() >= HOL_NOTICE_MARGIN_DAYS * 86_400_000
+    const mm = String(m).padStart(2, '0')
+    const foreignHoliday = calDays.some((d) => d.kind === 'holiday' && d.day.slice(5, 7) === mm
+      && d.day.slice(8) >= HOL_START_DAY && d.day.slice(8) <= HOL_END_DAY && !HOL_HOLIDAY_DAYS.includes(d.day.slice(8)))
+    return farEnough && !foreignHoliday
+  })
+  if (!month) throw new Error(`в ${holYear} нет месяца, подходящего для теста праздников`)
+  const mm = String(month).padStart(2, '0')
+  holStart = `${holYear}-${mm}-${HOL_START_DAY}`
+  holEnd = `${holYear}-${mm}-${HOL_END_DAY}`
+  holCalendarBefore = HOL_HOLIDAY_DAYS.map((d) => calDays.find((c) => c.day === `${holYear}-${mm}-${d}`)
+    ?? { day: `${holYear}-${mm}-${d}`, kind: '', description: null })
+  for (const d of holCalendarBefore) {
+    const res = await api.put(`${API}/vacation/production-calendar/${d.day}`, {
+      headers,
+      data: { kind: 'holiday', description: 'e2e-vf праздник' },
+    })
+    if (!res.ok()) throw new Error(`праздник ${d.day} не создан: ${res.status()} ${await res.text()}`)
+  }
+}
+
+async function restoreHolidayCalendar() {
+  const headers = { ...ORG, Authorization: `Bearer ${admToken}` }
+  for (const d of holCalendarBefore) {
+    if (d.kind) {
+      await api.put(`${API}/vacation/production-calendar/${d.day}`, { headers, data: { kind: d.kind, description: d.description ?? '' } })
+    } else {
+      await api.delete(`${API}/vacation/production-calendar/${d.day}`, { headers })
+    }
+  }
 }
 
 test.beforeAll(async () => {
@@ -537,12 +587,15 @@ test.describe('Модуль Отпуск — user stories (E2E)', () => {
     })
   })
 
-  test.describe('US-15. Праздники 2027: заявка через UI со сдвигом длительности', () => {
-    test('диапазон 05–20 января 2027 создаёт заявку на 12 дней', async ({ page }) => {
+  test.describe('US-15. Праздники следующего года: заявка через UI со сдвигом длительности', () => {
+    test.beforeAll(async () => { await prepareHolidayMonth() })
+    test.afterAll(async () => { await restoreHolidayCalendar() })
+
+    test('16 дней с 4 праздниками создаёт заявку на 12 дней', async ({ page }) => {
       await openVacation(page, 'employee')
-      await selectRange(page, '2027-01-05', '2027-01-20')
-      await submitRequest(page, 'e2e-vf праздники 2027')
-      await expect(myCard(page, rangeText('2027-01-05', '2027-01-20', 12))).toBeVisible({ timeout: 15000 })
+      await selectRange(page, holStart, holEnd)
+      await submitRequest(page, 'e2e-vf праздники')
+      await expect(myCard(page, rangeText(holStart, holEnd, 12))).toBeVisible({ timeout: 15000 })
     })
   })
 
