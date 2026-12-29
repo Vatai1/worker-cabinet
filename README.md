@@ -197,6 +197,8 @@ npm run test:visual
 
 Публикация образов — воркфлоу [`.github/workflows/docker.yml`](.github/workflows/docker.yml), запуск вручную во вкладке Actions. Он прогоняет тестовый гейт из `ci.yml`, затем собирает `Dockerfile.frontend` и `Dockerfile.backend` и публикует их в Docker Hub как `<пользователь>/worker-cabinet-<frontend|backend>:<версия из package.json>` и `:latest`, аналогично `docker-build-push.sh`. Нужны секреты репозитория `DOCKERHUB_USERNAME` и `DOCKERHUB_TOKEN`; пользователь Docker Hub задаётся переменной репозитория `DOCKERHUB_USER` (по умолчанию `vatai12`). Уже опубликованная версия не перезаписывается, если не включить `force_version`; `skip_tests` пропускает тестовый гейт.
 
+Релиз — воркфлоу [`.github/workflows/release.yml`](.github/workflows/release.yml), запуск вручную на `main` с выбором `patch` / `minor` / `major`. Он поднимает версию в корневом и backend `package.json` и lockfile, добавляет в `CHANGELOG.md` заголовок `## X.Y.Z — дата` (пункты из секции `## Unreleased` плюс черновик по коммитам с прошлой версии: «Новое», «Исправления», «Прочее»), коммитит `chore: bump version to X.Y.Z, changelog`, пушит в `main`, прогоняет тестовый гейт на этом коммите и публикует образы. Секреты Docker Hub нужны заранее — без них релиз не начнётся. Черновик в `CHANGELOG.md` можно поправить следующим коммитом.
+
 ## Структура проекта
 
 ```text

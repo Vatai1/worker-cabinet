@@ -11,6 +11,17 @@ on:
         description: 'Перезаписать уже опубликованный тег версии (как --force-version)'
         type: boolean
         default: false
+  workflow_call:
+    inputs:
+      skip_tests:
+        type: boolean
+        default: false
+      force_version:
+        type: boolean
+        default: false
+      ref:
+        type: string
+        default: ''
 
 concurrency:
   group: docker-publish
@@ -28,6 +39,8 @@ jobs:
     name: Тестовый гейт
     if: ${{ !inputs.skip_tests }}
     uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ inputs.ref }}
 
   publish:
     name: Сборка и публикация образов
@@ -37,6 +50,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: docker/setup-buildx-action@v4
 
