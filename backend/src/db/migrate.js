@@ -2344,6 +2344,7 @@ async function migrateApprovalHierarchy(db) {
     await db.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS vac_child_sees_parent BOOLEAN NOT NULL DEFAULT true')
     await db.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS travel_available_from DATE')
     await db.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS hide_department_in_documents BOOLEAN NOT NULL DEFAULT false')
+    await db.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS ui_theme TEXT')
     await db.query('ALTER TABLE departments ADD COLUMN IF NOT EXISTS vac_parent_approves BOOLEAN NOT NULL DEFAULT true')
     await db.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS vac_parent_approves BOOLEAN NOT NULL DEFAULT true')
     await db.query('ALTER TABLE departments ADD COLUMN IF NOT EXISTS vac_parent_head_approves BOOLEAN NOT NULL DEFAULT false')

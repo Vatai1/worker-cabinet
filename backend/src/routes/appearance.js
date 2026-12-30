@@ -1,8 +1,8 @@
 import express from 'express'
 import { authenticateToken } from '../middleware/auth.js'
 import { asyncHandler } from '../middleware/errors.js'
-import { query } from '../config/database.js'
 import { currentOrgId } from '../lib/orgQuery.js'
+import { DEFAULT_UI_THEME, uiThemeCatalog, getInheritedUiTheme } from '../lib/uiThemes.js'
 
 const router = express.Router()
 
@@ -13,31 +13,37 @@ router.use(authenticateToken)
  * /appearance:
  *   get:
  *     tags: [Appearance]
- *     summary: Получить текущую тему оформления
+ *     summary: Тема оформления из настроек модуля appearance, каталог тем и системная тема по умолчанию
+ *     description: 'activeTheme берётся из настроек организации (module_overrides), затем глобальных (modules), затем системной темы; неизвестные id пропускаются. Личная тема пользователя — GET /users/me/ui-theme'
  *     security: [{ bearerAuth: [] }]
  *     responses:
  *       200:
- *         description: Текущие настройки внешнего вида
+ *         description: Настройки внешнего вида и каталог тем
  *         content:
  *           application/json:
  *             schema:
  *               type: object
+ *               required: [activeTheme, themes, defaultTheme]
  *               properties:
  *                 activeTheme:
  *                   type: string
+ *                   description: 'Тема организации или глобальная'
  *                   example: crct
+ *                 themes:
+ *                   type: array
+ *                   description: Каталог тем
+ *                   items:
+ *                     $ref: '#/components/schemas/UiThemeListItem'
+ *                 defaultTheme:
+ *                   type: string
+ *                   description: Системная тема по умолчанию
+ *                   example: crct
+ *       401:
+ *         description: Требуется авторизация
  */
 router.get('/', asyncHandler(async (req, res) => {
-  const result = await query(
-    `SELECT m.settings as global_settings, mo.settings as org_settings
-     FROM modules m
-     LEFT JOIN module_overrides mo ON mo.module_code = m.code AND mo.org_id = $1
-     WHERE m.code = 'appearance' AND m.organization_id IS NULL`,
-    [currentOrgId(req)]
-  )
-  const row = result.rows[0]
-  const activeTheme = row?.org_settings?.activeTheme || row?.global_settings?.activeTheme || 'crct'
-  res.json({ activeTheme })
+  const { theme } = await getInheritedUiTheme(currentOrgId(req))
+  res.json({ activeTheme: theme, themes: uiThemeCatalog(), defaultTheme: DEFAULT_UI_THEME })
 }))
 
 export default router

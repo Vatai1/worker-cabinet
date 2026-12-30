@@ -231,6 +231,23 @@ const options = {
             limit: { type: 'integer' },
           },
         },
+        UiThemeListItem: {
+          type: 'object',
+          required: ['id', 'name'],
+          properties: {
+            id: { type: 'string', description: 'Id темы', example: 'crct' },
+            name: { type: 'string', description: 'Название темы', example: 'ЦРЦТ (фирменная)' },
+          },
+        },
+        UiTheme: {
+          type: 'object',
+          required: ['ui_theme', 'source', 'effective'],
+          properties: {
+            ui_theme: { type: 'string', nullable: true, description: 'Личная тема пользователя или null, если наследуется', example: 'graphite' },
+            source: { type: 'string', enum: ['user', 'org', 'global', 'default'], description: 'Откуда взята effective: личная, организация, глобальная настройка или системная тема' },
+            effective: { type: 'string', description: 'Тема, которую нужно применить', example: 'graphite' },
+          },
+        },
       },
     },
     tags: [

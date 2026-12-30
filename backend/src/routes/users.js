@@ -17,6 +17,7 @@ import ExcelJS from 'exceljs'
 import { STAFF_REPORTS, STAFF_YEARLY, buildStaffReport } from '../lib/staffReports.js'
 import { sendReportXlsx } from '../lib/vacationReports.js'
 import { suggestGenitive } from '../lib/nameGenitive.js'
+import { isUiThemeId, getUserUiTheme } from '../lib/uiThemes.js'
 
 const ELEVATED_ROLES = ['admin', 'superadmin', 'director']
 
@@ -905,6 +906,90 @@ router.put('/me/document-preferences', authenticateToken, asyncHandler(async (re
   if (typeof value !== 'boolean') throw new ValidationError('Некорректное значение')
   await query('UPDATE users SET hide_department_in_documents = $2 WHERE id = $1', [req.user.id, value])
   res.json({ hide_department_in_documents: value })
+}))
+
+const UI_THEME_COOKIE_MAX_AGE = 365 * 24 * 60 * 60 * 1000
+
+function sendUiTheme(req, res, resolved) {
+  res.cookie('ui_theme', resolved.effective, {
+    httpOnly: false,
+    secure: req.protocol === 'https',
+    sameSite: 'lax',
+    path: '/',
+    maxAge: UI_THEME_COOKIE_MAX_AGE,
+  })
+  res.json(resolved)
+}
+
+/**
+ * @swagger
+ * /users/me/ui-theme:
+ *   get:
+ *     tags: [Users]
+ *     summary: Личная тема оформления и итоговая тема с учётом организации и глобальной настройки
+ *     description: 'Порядок применения: личная, затем тема организации (module_overrides модуля appearance), затем глобальная (modules), затем системная. В ответе ставится читаемая браузером cookie ui_theme со значением effective для первой отрисовки страницы'
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200:
+ *         description: Тема оформления пользователя
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/UiTheme'
+ *       401:
+ *         description: Требуется авторизация
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *   put:
+ *     tags: [Users]
+ *     summary: Установить личную тему оформления; null или пустая строка — наследовать тему организации
+ *     security: [{ bearerAuth: [] }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [ui_theme]
+ *             properties:
+ *               ui_theme:
+ *                 type: string
+ *                 nullable: true
+ *                 description: 'Id темы из каталога GET /appearance (themes) либо null'
+ *                 example: graphite
+ *     responses:
+ *       200:
+ *         description: 'Тема после сохранения; cookie ui_theme обновлена'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/UiTheme'
+ *       400:
+ *         description: 'Неизвестная тема или некорректный тип значения'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Требуется авторизация
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get('/me/ui-theme', authenticateToken, asyncHandler(async (req, res) => {
+  sendUiTheme(req, res, await getUserUiTheme(req.user.id, currentOrgId(req)))
+}))
+
+router.put('/me/ui-theme', authenticateToken, asyncHandler(async (req, res) => {
+  const raw = req.body?.ui_theme
+  if (raw !== null && typeof raw !== 'string') throw new ValidationError('Некорректная тема оформления')
+  const value = typeof raw === 'string' ? raw.trim() : ''
+  if (value && !isUiThemeId(value)) throw new ValidationError('Неизвестная тема оформления')
+  await query('UPDATE users SET ui_theme = $2 WHERE id = $1', [req.user.id, value || null])
+  sendUiTheme(req, res, await getUserUiTheme(req.user.id, currentOrgId(req)))
 }))
 
 router.get('/me/name-genitive', authenticateToken, getNameGenitive)
