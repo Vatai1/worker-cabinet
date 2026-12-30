@@ -13,7 +13,6 @@ import { ModuleSettingsModal } from '@/core/admin/components/modules/ModuleSetti
 import type { ModuleId } from '@/core/admin/components/modules/types'
 import { Loader2, Check, X, AlertTriangle, Lock, RotateCcw, Globe, BarChart3, FileText, UserPlus, Boxes, FolderKanban, Settings, Zap, Pencil, Tag } from 'lucide-react'
 import type { SystemSetting } from '@/core/admin/types/admin'
-import { AssistantSettingsTab } from '@/core/admin/pages/tabs/AssistantSettingsTab'
 
 interface ModuleItem {
   id: number
@@ -233,7 +232,7 @@ export function ModulesTab({ mode = 'global' }: { mode?: 'global' | 'org' }) {
   const [togglingId, setTogglingId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [settingsModule, setSettingsModule] = useState<ModuleId | null>(null)
-  const [customSettings, setCustomSettings] = useState<'timesheet' | 'assistant' | null>(null)
+  const [customSettings, setCustomSettings] = useState<'timesheet' | null>(null)
   const [editingOverride, setEditingOverride] = useState<number | null>(null)
   const [overrideValue, setOverrideValue] = useState('')
   const [savingOverrideId, setSavingOverrideId] = useState<number | null>(null)
@@ -384,7 +383,7 @@ export function ModulesTab({ mode = 'global' }: { mode?: 'global' | 'org' }) {
     auth: 'auth',
   }
 
-  const CUSTOM_SETTINGS = new Set(['timesheet', 'assistant'])
+  const CUSTOM_SETTINGS = new Set(['timesheet'])
 
   const SETTINGS_INFO: Record<string, { emoji: string; color: string }> = {
     vacation: { emoji: '🏖️', color: '#10B981' },
@@ -392,7 +391,6 @@ export function ModulesTab({ mode = 'global' }: { mode?: 'global' | 'org' }) {
     notifications: { emoji: '🔔', color: '#F59E0B' },
     auth: { emoji: '🔐', color: '#3B82F6' },
     timesheet: { emoji: '📋', color: '#6366F1' },
-    assistant: { emoji: '🤖', color: '#EC4899' },
   }
 
   if (loading) return <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
@@ -694,7 +692,7 @@ export function ModulesTab({ mode = 'global' }: { mode?: 'global' | 'org' }) {
 
                           {hasSettings && (
                             <button
-                              onClick={() => mod.code in SETTINGS_MAP ? setSettingsModule(SETTINGS_MAP[mod.code]) : setCustomSettings(mod.code as 'timesheet' | 'assistant')}
+                              onClick={() => mod.code in SETTINGS_MAP ? setSettingsModule(SETTINGS_MAP[mod.code]) : setCustomSettings(mod.code as 'timesheet')}
                               disabled={!enabled}
                               className={cn(
                                 'flex items-center gap-2 w-full px-4 py-2.5 rounded-lg text-sm mt-4 transition-colors duration-200 border',
@@ -732,11 +730,6 @@ export function ModulesTab({ mode = 'global' }: { mode?: 'global' | 'org' }) {
 
       {customSettings === 'timesheet' && (
         <TimesheetSettingsModal onClose={() => setCustomSettings(null)} />
-      )}
-      {customSettings === 'assistant' && (
-        <CustomSettingsModal title="🤖 Ассистент" onClose={() => setCustomSettings(null)}>
-          <AssistantSettingsTab />
-        </CustomSettingsModal>
       )}
     </>
   )

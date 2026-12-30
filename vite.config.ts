@@ -52,6 +52,7 @@ export default defineConfig(({ mode }) => {
           manualChunks: {
             'react-vendor': ['react', 'react-dom', 'react-router-dom'],
             'ui-vendor': ['lucide-react', 'clsx', 'tailwind-merge', 'date-fns'],
+            'three-vendor': ['three'],
           },
         },
       },

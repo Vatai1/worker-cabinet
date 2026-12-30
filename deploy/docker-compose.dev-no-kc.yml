@@ -93,28 +93,12 @@ services:
     networks:
       - worker-cabinet-network
 
-  ollama:
-    image: ollama/ollama:latest
-    container_name: worker-cabinet-ollama
-    restart: unless-stopped
-    volumes:
-      - ollama_data:/root/.ollama
-    ports:
-      - "127.0.0.1:11434:11434"
-    deploy:
-      resources:
-        limits:
-          memory: 4g
-    networks:
-      - worker-cabinet-network
-
 volumes:
   postgres_data:
   minio_data:
   onlyoffice_data:
   onlyoffice_logs:
   onlyoffice_lib:
-  ollama_data:
 
 networks:
   worker-cabinet-network:

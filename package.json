@@ -7,11 +7,10 @@
     "node": "26.x"
   },
   "scripts": {
-    "dev": "npm run dev:infra && npm run dev:setup && concurrently \"npm run dev:frontend\" \"npm run dev:backend\" \"npm run dev:worker\" \"npm run dev:mini-agent\"",
+    "dev": "npm run dev:infra && npm run dev:setup && concurrently \"npm run dev:frontend\" \"npm run dev:backend\" \"npm run dev:worker\"",
     "dev:frontend": "vite",
     "dev:backend": "cd backend && npm run dev",
     "dev:worker": "cd backend && npm run dev:worker",
-    "dev:mini-agent": "bash scripts/run-mini-agent.sh",
     "dev:infra": "docker compose --env-file backend/.env -f deploy/docker-compose.dev-no-kc.yml up -d",
     "dev:infra:down": "docker compose --env-file backend/.env -f deploy/docker-compose.dev-no-kc.yml down",
     "dev:infra:logs": "docker compose --env-file backend/.env -f deploy/docker-compose.dev-no-kc.yml logs -f",
@@ -72,6 +71,7 @@
     "react-router-dom": "^6.21.0",
     "sonner": "^2.0.7",
     "tailwind-merge": "^2.2.0",
+    "three": "^0.188.0",
     "zustand": "^4.4.7"
   },
   "devDependencies": {
@@ -83,6 +83,7 @@
     "@types/node": "^26.0.0",
     "@types/react": "^18.2.43",
     "@types/react-dom": "^18.2.17",
+    "@types/three": "^0.188.0",
     "@typescript-eslint/eslint-plugin": "^6.14.0",
     "@typescript-eslint/parser": "^6.14.0",
     "@vitejs/plugin-react": "^4.2.1",

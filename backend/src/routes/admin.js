@@ -12,8 +12,6 @@ import { syncMembershipDepartment } from '../lib/departmentMembers.js'
 import { revokeAllUserSessions } from '../lib/sessionTokens.js'
 import { getActiveWsCount, getPresence } from '../config/ws.js'
 import { createRequire } from 'module'
-import path from 'path'
-import { fileURLToPath } from 'url'
 import { requirePermission, invalidatePermissionCache } from '../lib/permissions.js'
 import { deliveryStats, retryFailedEmails, clearEmailQueue, setEmailDeliveryPaused } from '../lib/notificationDelivery.js'
 import { listEmailLog } from '../lib/notificationEmailLog.js'
@@ -23,10 +21,6 @@ import { renderEmail } from '../lib/notificationEmail.js'
 
 const require = createRequire(import.meta.url)
 const pkg = require('../../package.json')
-
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = path.dirname(__filename)
-const COMPOSE_ROOT = path.resolve(__dirname, '../../..')
 
 const router = express.Router()
 
@@ -2297,146 +2291,6 @@ router.delete('/modules/:code/override', requirePermission('admin:settings'), as
   if (!req.org) throw new ForbiddenError()
   await query('DELETE FROM module_overrides WHERE org_id = $1 AND module_code = $2', [req.org.org_id, code])
   res.json({ success: true })
-}))
-
-// ===================== MINI-AGENT =====================
-
-router.get('/assistant/agent-status', asyncHandler(async (req, res) => {
-  const statusQ = orgScopedQuery(
-    `SELECT key, value FROM system_settings WHERE key IN ('assistant_agent_port')`,
-    [],
-    req
-  )
-  const { rows } = await query(statusQ.text, statusQ.values)
-  const port = rows.find(r => r.key === 'assistant_agent_port')?.value || '8642'
-  try {
-    const healthRes = await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(3000) })
-    res.json({ status: healthRes.ok ? 'running' : 'stopped' })
-  } catch {
-    res.json({ status: 'stopped' })
-  }
-}))
-
-router.post('/assistant/agent-toggle', asyncHandler(async (req, res) => {
-  const { enabled } = req.body
-  const toggleQ = orgScopedQuery(
-    `SELECT value FROM system_settings WHERE key = 'assistant_agent_port'`,
-    [],
-    req
-  )
-  const { rows: settings } = await query(toggleQ.text, toggleQ.values)
-  const port = settings[0]?.value || '8642'
-
-  const { execFileSync } = await import('child_process')
-
-  try {
-    if (enabled) {
-      execFileSync('docker', ['rm', '-f', 'worker-cabinet-mini-agent'], { cwd: COMPOSE_ROOT, timeout: 10000, stdio: 'ignore' })
-      execFileSync('docker', ['compose', '-f', 'docker/mini-agent/docker-compose.yml', 'up', '-d'], {
-        cwd: COMPOSE_ROOT, timeout: 30000, stdio: 'ignore',
-        env: { ...process.env, MINI_AGENT_PORT: port },
-      })
-    } else {
-      execFileSync('docker', ['compose', '-f', 'docker/mini-agent/docker-compose.yml', 'down'], { cwd: COMPOSE_ROOT, timeout: 15000, stdio: 'ignore' })
-    }
-  } catch (e) {
-    return res.json({ success: false, message: `Контейнер: ${e.message}` })
-  }
-
-  res.json({ success: true })
-}))
-
-router.post('/assistant/agent-config', asyncHandler(async (req, res) => {
-  const configQ = orgScopedQuery(
-    `SELECT key, value FROM system_settings WHERE key IN ('assistant_agent_model', 'assistant_agent_base_url')`,
-    [],
-    req
-  )
-  const { rows } = await query(configQ.text, configQ.values)
-  const map = Object.fromEntries(rows.map(r => [r.key, r.value]))
-
-  const model = map.assistant_agent_model || 'qwen2.5:3b'
-  const baseUrl = map.assistant_agent_base_url || 'http://host.docker.internal:11434/v1'
-
-  const { execFileSync } = await import('child_process')
-
-  try {
-    const net = execFileSync(
-      'docker',
-      ['inspect', process.env.HOSTNAME || '', '--format', '{{range $k,$v := .NetworkSettings.Networks}}{{end}}'],
-      { timeout: 5000, encoding: 'utf-8' }
-    ).trim()
-    execFileSync('docker', [
-      'rm', '-f', 'worker-cabinet-mini-agent',
-    ], { timeout: 10000, stdio: 'ignore' })
-    execFileSync('docker', [
-      'run', '-d',
-      '--name', 'worker-cabinet-mini-agent',
-      '--restart', 'unless-stopped',
-      '--network', net,
-      '--network-alias', 'mini-agent',
-      '-e', `MODEL=${model}`,
-      '-e', `BASE_URL=${baseUrl}`,
-      '-p', '127.0.0.1:8642:8642',
-      'vatai12/worker-cabinet-mini-agent:latest',
-    ], { timeout: 30000, stdio: 'ignore' })
-  } catch (e) {
-    return res.json({ success: false, message: e.message })
-  }
-
-  await logAudit(req.user.id, personName(req.user),
-    'agent_config_update', 'system', null, { model, baseUrl }, req.ip, req.realUser?.id ?? null)
-
-  res.json({ success: true })
-}))
-
-// ===================== OLLAMA MODELS =====================
-
-const OLLAMA_URL = process.env.OLLAMA_URL || 'http://127.0.0.1:11434'
-
-router.get('/assistant/models', asyncHandler(async (req, res) => {
-  try {
-    const r = await fetch(`${OLLAMA_URL}/api/tags`, { signal: AbortSignal.timeout(5000) })
-    const data = await r.json()
-    res.json(data)
-  } catch {
-    res.json({ models: [] })
-  }
-}))
-
-router.post('/assistant/models/pull', asyncHandler(async (req, res) => {
-  const { model } = req.body
-  if (!model) return res.status(400).json({ error: 'Укажите модель' })
-
-  const pullRes = await fetch(`${OLLAMA_URL}/api/pull`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: model, stream: true }),
-  })
-
-  if (!pullRes.ok) {
-    const errText = await pullRes.text().catch(() => 'unknown')
-    return res.status(502).json({ error: `Ollama: ${pullRes.status} ${errText}` })
-  }
-
-  res.setHeader('Content-Type', 'text/event-stream')
-  res.setHeader('Cache-Control', 'no-cache')
-  res.setHeader('Connection', 'keep-alive')
-
-  if (pullRes.body) {
-    const reader = pullRes.body.getReader()
-    try {
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-        res.write(value)
-      }
-    } catch (e) {
-      console.error('Pull stream error:', e.message)
-    }
-  }
-
-  res.end()
 }))
 
 // ===================== ROLE MAPPINGS =====================

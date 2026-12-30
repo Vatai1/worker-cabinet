@@ -95,35 +95,6 @@ services:
     networks:
       - worker-cabinet-network
 
-  ollama:
-    image: ollama/ollama:latest
-    container_name: worker-cabinet-ollama
-    restart: unless-stopped
-    volumes:
-      - ollama_data:/root/.ollama
-    ports:
-      - "127.0.0.1:11434:11434"
-    deploy:
-      resources:
-        limits:
-          memory: 8G
-    networks:
-      - worker-cabinet-network
-
-  mini-agent:
-    image: vatai12/worker-cabinet-mini-agent:latest
-    container_name: worker-cabinet-mini-agent
-    restart: unless-stopped
-    depends_on:
-      - ollama
-    environment:
-      MODEL: ${MINI_AGENT_MODEL:-qwen2.5:3b}
-      BASE_URL: http://ollama:11434/v1
-    ports:
-      - "127.0.0.1:8642:8642"
-    networks:
-      - worker-cabinet-network
-
   backend:
     image: ${BACKEND_IMAGE:-vatai12/worker-cabinet-backend:latest}
     container_name: worker-cabinet-backend
@@ -165,9 +136,6 @@ services:
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@example.com}
       PUBLIC_API_URL: ${PUBLIC_API_URL:-http://backend:5000/api}
-      MINI_AGENT_URL: http://mini-agent:8642/v1/chat
-      ASSISTANT_API_BASE_URL: http://backend:5000/api
-      OLLAMA_URL: http://ollama:11434
     ports:
       - "${BACKEND_PORT:-5000}:5000"
     depends_on:
@@ -175,8 +143,6 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - worker-cabinet-network
 
@@ -200,7 +166,6 @@ volumes:
   onlyoffice_data:
   onlyoffice_logs:
   onlyoffice_lib:
-  ollama_data:
 
 networks:
   worker-cabinet-network:

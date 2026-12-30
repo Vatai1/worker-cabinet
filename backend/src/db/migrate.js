@@ -382,29 +382,6 @@ async function runMigrations() {
     await db.query(`CREATE INDEX IF NOT EXISTS idx_vacation_substitutions_substitute ON vacation_substitutions(substitute_user_id)`).catch(() => {})
     await db.query(`ALTER TABLE vacation_substitutions ALTER COLUMN organization_id DROP NOT NULL`).catch(() => {})
 
-    await db.query(`
-      CREATE TABLE IF NOT EXISTS assistant_messages (
-        id SERIAL PRIMARY KEY,
-        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-        role VARCHAR(20) NOT NULL CHECK (role IN ('user', 'assistant', 'system')),
-        content TEXT NOT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      )
-    `).catch(e => console.log('  - assistant_messages:', e.message))
-
-    await db.query(`
-      CREATE TABLE IF NOT EXISTS assistant_sessions (
-        id TEXT PRIMARY KEY,
-        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-        title TEXT NOT NULL DEFAULT 'Новый чат',
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      )
-    `).catch(e => console.log('  - assistant_sessions:', e.message))
-
-    await db.query(`
-      ALTER TABLE assistant_messages ADD COLUMN IF NOT EXISTS session_id TEXT REFERENCES assistant_sessions(id) ON DELETE CASCADE
-    `).catch(() => {})
-
     console.log('✅ Tables created')
 
     // Step 2.5: Add new columns to existing tables
@@ -1389,17 +1366,6 @@ async function runMigrations() {
       { key: 'login_title', value: 'Личный кабинет работника', desc: 'Заголовок на странице входа' },
       { key: 'login_subtitle', value: 'Единая платформа для управления персоналом, отпусками и документами', desc: 'Описание на странице входа' },
       { key: 'login_demo_buttons', value: 'true', desc: 'Показывать демо-кнопки быстрого входа' },
-      { key: 'assistant_api_url', value: '', desc: 'API URL ассистента (OpenAI-совместимый)' },
-      { key: 'assistant_api_key', value: '', desc: 'API ключ ассистента' },
-      { key: 'assistant_model', value: 'gpt-4o-mini', desc: 'Модель AI ассистента' },
-      { key: 'assistant_system_prompt', value: 'Ты — кадровый ассистент. Помогай работникам с вопросами о кадрах, отпусках, документах. Отвечай на русском языке.', desc: 'Системный промпт ассистента' },
-      { key: 'assistant_agent_enabled', value: 'false', desc: 'Включить встроенный Mini-Agent (Docker)' },
-      { key: 'assistant_agent_model', value: 'qwen2.5:3b', desc: 'Модель Ollama для Mini-Agent' },
-      { key: 'assistant_agent_base_url', value: 'http://host.docker.internal:11434/v1', desc: 'Ollama Base URL для Mini-Agent' },
-      { key: 'assistant_agent_port', value: '8642', desc: 'Порт Mini-Agent' },
-      { key: 'assistant_temperature', value: '0.7', desc: 'Температура (креативность ответов, 0.0-2.0)' },
-      { key: 'assistant_max_tokens', value: '2048', desc: 'Максимум токенов в ответе' },
-      { key: 'assistant_history_limit', value: '20', desc: 'Количество сообщений истории, отправляемых в контекст' },
     ]
     for (const s of settings) {
       await db.query(
@@ -1631,7 +1597,7 @@ async function runMigrations() {
       vacation: 'hr', surveys: 'work', projects: 'work', documents: 'docs',
       timesheet: 'work', onboarding: 'hr', hierarchy: 'hr',
       dictionaries: 'admin', skills: 'hr', calendar: 'admin',
-      notifications: 'docs', assistant: 'general',
+      notifications: 'docs',
       chat: 'general',
     }
     for (const [code, category] of Object.entries(categoryMap)) {
@@ -1652,7 +1618,6 @@ async function runMigrations() {
       { code: 'notifications', name: 'Уведомления', description: 'Email-уведомления о событиях в системе', icon: 'Bell', route: '/notifications', sort: 100, category: 'docs' },
       { code: 'chat', name: 'Чат', description: 'Государственный ИИ-чат (chat.sakhalin.gov.ru) внутри кабинета', icon: 'MessageCircle', route: '/chat', sort: 16, category: 'general' },
       { code: 'auth', name: 'Авторизация', description: 'Настройки аутентификации, авторизации и безопасности', icon: 'Lock', route: null, sort: 5, category: 'core' },
-      { code: 'assistant', name: 'AI Ассистент', description: 'Кадровый AI-ассистент для ответов на вопросы работников', icon: 'Bot', route: '/assistant', sort: 15, category: 'general' },
       { code: 'appearance', name: 'Внешний вид', description: 'Тема оформления системы', icon: 'Palette', route: null, sort: 3, category: 'core' },
       { code: 'mailing', name: 'Рассылки', description: 'Рассылка информации работникам', icon: 'Send', route: '/hr/mailing', sort: 25, category: 'hr' },
       { code: 'day_offs', name: 'Отгулы', description: 'Начисление и оформление отгулов', icon: 'Coffee', route: null, sort: 12, category: 'hr' },
@@ -1674,6 +1639,8 @@ async function runMigrations() {
     await db.query("DELETE FROM modules WHERE code = 'substitution'").catch(() => {})
     await db.query("DELETE FROM permissions WHERE module = 'substitution'").catch(() => {})
     await db.query("DELETE FROM module_overrides WHERE module_code = 'substitution'").catch(() => {})
+    await db.query("DELETE FROM modules WHERE code = 'assistant'").catch(() => {})
+    await db.query("DELETE FROM module_overrides WHERE module_code = 'assistant'").catch(() => {})
     const appearanceResult = await db.query("SELECT settings FROM modules WHERE code = 'appearance'")
     if (appearanceResult.rows.length > 0 && !appearanceResult.rows[0].settings) {
       await db.query("UPDATE modules SET settings = '{\"activeTheme\":\"crct\"}'::jsonb WHERE code = 'appearance'")
@@ -2167,6 +2134,7 @@ async function runMigrations() {
       updated_at TIMESTAMPTZ DEFAULT NOW()
     )`)
     await db.query("DELETE FROM system_settings WHERE key LIKE 'login_stat%' OR key IN ('login_show_stats', 'company_name')")
+    await db.query("DELETE FROM system_settings WHERE key LIKE 'assistant_%'")
 
     await migrateDeployment(db)
 

@@ -18,13 +18,7 @@ export function csrfMiddleware(req, res, next) {
   const authHeader = req.headers['authorization'] || ''
   if (authHeader.startsWith('Bearer ')) {
     try {
-      const decoded = jwt.verify(authHeader.slice(7), process.env.JWT_SECRET)
-      if (decoded.scope === 'assistant') {
-        if (req.method === 'DELETE') {
-          return res.status(403).json({ error: 'Assistant scope cannot perform DELETE' })
-        }
-        return next()
-      }
+      jwt.verify(authHeader.slice(7), process.env.JWT_SECRET)
       return next()
     } catch {}
   }

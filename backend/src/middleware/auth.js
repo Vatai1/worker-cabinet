@@ -345,22 +345,6 @@ export const authenticateToken = async (req, res, next) => {
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET)
 
-    if (decoded?.scope === 'assistant') {
-      const result = await query(
-        `SELECT id, email, role, first_name, last_name, middle_name, gender, phone,
-                position, hire_date, birth_date, avatar, office, cabinet,
-                responsibility_area, department_id, status, manager_id
-         FROM users WHERE id = $1`,
-        [decoded.id]
-      )
-      if (result.rows.length === 0) {
-        return res.status(403).json({ error: 'Пользователь не найден' })
-      }
-      req.user = result.rows[0]
-      if (rejectDisabledAccount(req, res)) return
-      return attachOrgContext(req, res, next)
-    }
-
     const result = await query(
       `SELECT id, email, role, first_name, last_name, middle_name, gender, phone,
               position, hire_date, birth_date, avatar, office, cabinet,

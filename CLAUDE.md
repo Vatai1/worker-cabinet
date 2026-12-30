@@ -15,7 +15,7 @@ Worker Cabinet is a full-stack HR management system for managing vacations, empl
 
 ### Frontend (root)
 ```bash
-npm run dev              # Docker infra (deploy/docker-compose.dev-no-kc.yml: Postgres, MinIO…), optional seed prompt, then vite :3000 + backend :5000 + notification worker + mini-agent
+npm run dev              # Docker infra (deploy/docker-compose.dev-no-kc.yml: Postgres, MinIO…), optional seed prompt, then vite :3000 + backend :5000 + notification worker
 npm run build            # Production build (tsc + vite build)
 npm run lint             # ESLint on .ts/.tsx files
 npm run typecheck        # TypeScript check (no emit)
@@ -55,7 +55,6 @@ npm run lint && npm run typecheck
 │   ├── employees/       # Employees list, EmployeeProfile
 │   └── settings/        # Settings page (user-specific)
 ├── modules/             # Feature modules (each with pages/components/services/store/types)
-│   ├── assistant/       # AI assistant
 │   ├── calendar/        # Calendar page
 │   ├── departments/     # Departments list, DepartmentDetail
 │   ├── documents/       # Document management
@@ -264,9 +263,6 @@ Renaming a department or position drops its manual value. A user can switch off 
 
 ### Tables
 `shared/components/ui/DataTable.tsx` provides `TableCard`, `TableSearch`, `useTableSort`, `FilterHeader` (multi-select column filter in a portal) and `RowAction`; HR employees and the dictionaries (departments, positions, vacation types, tags) use it. Keep a table mounted while it refetches (dim it instead of swapping in a skeleton), otherwise an open filter popover unmounts after each pick.
-
-### AI Assistant
-Backend proxy to OpenAI-compatible API. Config stored in `system_settings` table (4 keys). Admin UI exists in AdminPanel. Frontend: `modules/assistant/`.
 
 ### Calendar + Exchange Integration
 Backend fetches events from MS Exchange via EWS/NTLM (`services/ewsService.js`). Calendar page (`modules/calendar/CalendarPage.tsx`) imports vacation data from `modules/vacation/`.
