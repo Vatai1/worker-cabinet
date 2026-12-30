@@ -1,0 +1,17 @@
+.scene{position:absolute;inset:0;z-index:0;width:100%;height:100%;display:block}
+.scene-bg{position:sticky;top:0;height:100vh;margin-bottom:-100vh;opacity:.5}
+html:not([data-scene="full"]) .scene-bg{display:none}
+.lg-brand>.scene{z-index:0}
+.lg-brand>:not(.scene):not(.lg-scrim){position:relative;z-index:2}
+.lg-scrim{position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,color-mix(in srgb,var(--surface) 95%,transparent) 0%,color-mix(in srgb,var(--surface) 82%,transparent) 38%,color-mix(in srgb,var(--surface) 12%,transparent) 80%),linear-gradient(180deg,transparent 0%,transparent 55%,color-mix(in srgb,var(--surface) 90%,transparent) 100%)}
+html[data-scene="off"] .lg-scrim{display:none}
+html:not([data-scene="off"]) .lg-brand{background-image:radial-gradient(700px 520px at 12% -5%,var(--glow),transparent 70%)}
+.hero{position:relative;overflow:hidden;min-height:248px;border:1px solid var(--border);border-radius:8px;background:var(--surface);box-shadow:var(--shadow)}
+.hero-scrim{position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,transparent 0%,transparent 46%,color-mix(in srgb,var(--surface) 92%,transparent) 74%,var(--surface) 100%),linear-gradient(90deg,var(--surface) 0%,color-mix(in srgb,var(--surface) 88%,transparent) 34%,color-mix(in srgb,var(--surface) 24%,transparent) 100%)}
+html[data-scene="off"] .hero-scrim{display:none}
+.hero-in{position:relative;z-index:2;display:flex;flex-direction:column;row-gap:16px;min-height:246px;padding:20px}
+.hero .kpis{gap:0;margin-top:auto;background:transparent;border:0;border-radius:0;box-shadow:none}
+.hero .kpi{padding:0 18px 0 20px;border-left:1px solid color-mix(in srgb,var(--text-3) 30%,transparent);background:transparent}
+.hero .kpi:first-child{padding-left:0;border-left:0}
+.main>.page{position:relative;z-index:1}
+@media (max-width:600px){.hero .kpi:nth-child(odd){padding-left:0;border-left:0}.hero-scrim{background:linear-gradient(180deg,transparent 0%,transparent 16%,color-mix(in srgb,var(--surface) 94%,transparent) 44%,var(--surface) 100%),linear-gradient(90deg,var(--surface) 0%,color-mix(in srgb,var(--surface) 80%,transparent) 50%,color-mix(in srgb,var(--surface) 30%,transparent) 100%)}}

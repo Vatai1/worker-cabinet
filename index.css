@@ -409,6 +409,19 @@
       animation: none;
     }
   }
+
+  .banner-3d-scrim {
+    background: linear-gradient(90deg, hsl(var(--card) / 0.96) 0%, hsl(var(--card) / 0.74) 40%, hsl(var(--card) / 0) 76%);
+  }
+
+  .backdrop-shell {
+    position: sticky;
+    top: 0;
+    z-index: 0;
+    height: 100vh;
+    margin-bottom: -100vh;
+    pointer-events: none;
+  }
 }
 
 .react-flow .react-flow__node.hierarchy-group-node {

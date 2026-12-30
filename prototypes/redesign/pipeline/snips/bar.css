@@ -1,0 +1,5 @@
+html[data-scene="off"] .px-btn[data-scene-go="off"],
+html[data-scene="band"] .px-btn[data-scene-go="band"],
+html[data-scene="full"] .px-btn[data-scene-go="full"],
+html[data-motif="network"] .px-btn[data-motif-go="network"],
+html[data-motif="grid"] .px-btn[data-motif-go="grid"]{background:rgba(255,255,255,.18);color:#fff}

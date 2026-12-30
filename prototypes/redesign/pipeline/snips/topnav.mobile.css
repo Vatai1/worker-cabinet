@@ -1,0 +1,6 @@
+  .top-nav{display:none}
+  .top-menu{display:inline-grid;margin-left:-6px}
+  .top-search{width:auto;padding:0 8px}
+  .top-search span,.top-search .kbd{display:none}
+  .top .brand-t small{display:none}
+  .top-user .user-t{display:none}

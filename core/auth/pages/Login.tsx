@@ -6,6 +6,7 @@ import { Button } from '@/shared/components/ui/Button'
 import { Input } from '@/shared/components/ui/Input'
 import { Label } from '@/shared/components/ui/Label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/components/ui/Card'
+import { ShapesCanvas } from '@/shared/components/three/ShapesCanvas'
 import { LoginHero, DEFAULT_LOGIN_TITLE, DEFAULT_LOGIN_SUBTITLE } from '@/core/auth/components/LoginHero'
 import { useSiteSettingsStore } from '@/shared/store/siteSettingsStore'
 import { apiGet, apiPost } from '@/shared/lib/apiClient'
@@ -16,6 +17,22 @@ interface AuthConfig {
   tokenUrl?: string
   logoutUrl?: string
   clientId?: string
+}
+
+function LoginShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
+  return (
+    <div className="relative flex min-h-screen justify-center overflow-hidden gradient-bg">
+      <div aria-hidden className="pointer-events-none absolute inset-0 select-none">
+        <div className="absolute -left-40 -top-40 h-[42rem] w-[42rem] rounded-full bg-primary/25 blur-3xl" />
+        <div className="absolute -bottom-40 -right-40 h-[36rem] w-[36rem] rounded-full bg-accent/20 blur-3xl" />
+      </div>
+      <ShapesCanvas className="absolute inset-0" />
+      <div className="relative z-10 grid min-h-screen w-full max-w-[76rem] grid-cols-1 items-center gap-12 px-6 py-12 lg:grid-cols-[minmax(0,1fr)_26rem]">
+        <LoginHero title={title} subtitle={subtitle} className="hidden lg:block" />
+        <div className="w-full max-w-md justify-self-center lg:justify-self-end">{children}</div>
+      </div>
+    </div>
+  )
 }
 
 function generateCodeVerifier(): string {
@@ -248,50 +265,37 @@ export function Login() {
 
   if (authConfig?.keycloak) {
     return (
-      <div className="flex min-h-screen relative overflow-hidden">
-        <LoginHero title={title} subtitle={subtitle} className="hidden lg:flex lg:w-[45%]" />
-
-        <div className="flex-1 flex items-center justify-center px-4 py-12 gradient-bg relative overflow-hidden">
-          <div className="absolute -top-40 -right-40 w-80 h-80 bg-primary/10 rounded-full blur-3xl pointer-events-none"></div>
-          <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-primary/10 rounded-full blur-3xl pointer-events-none"></div>
-
-          <Card className="w-full max-w-md animate-fade-in relative backdrop-blur-sm">
-            <CardHeader className="space-y-2 text-center pb-8">
-              <div className="mx-auto w-16 h-16 gradient-primary rounded-2xl shadow-glow flex items-center justify-center mb-4">
-                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
+      <LoginShell title={title} subtitle={subtitle}>
+        <Card className="glass w-full animate-fade-in">
+          <CardHeader className="space-y-2 text-center pb-8">
+            <div className="mx-auto w-16 h-16 gradient-primary rounded-2xl flex items-center justify-center mb-4">
+              <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+              </svg>
+            </div>
+            <CardTitle className="text-3xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">Личный кабинет</CardTitle>
+            <CardDescription className="text-base">
+              Войдите через корпоративную учётную запись
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {error && (
+              <div className="rounded-xl bg-destructive/15 border border-destructive/20 p-4 text-sm text-destructive animate-in mb-6">
+                {error}
               </div>
-              <CardTitle className="text-3xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">Личный кабинет</CardTitle>
-                <CardDescription className="text-base">
-                  Войдите через корпоративную учётную запись
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {error && (
-                  <div className="rounded-xl bg-destructive/15 border border-destructive/20 p-4 text-sm text-destructive animate-in mb-6">
-                    {error}
-                  </div>
-                )}
-                <Button className="w-full" size="lg" onClick={handleKeycloakLogin}>
-                  Войти через Keycloak
-                </Button>
-              </CardContent>
-              </Card>
-        </div>
-      </div>
+            )}
+            <Button className="w-full" size="lg" onClick={handleKeycloakLogin}>
+              Войти через Keycloak
+            </Button>
+          </CardContent>
+        </Card>
+      </LoginShell>
     )
   }
 
   return (
-    <div className="flex min-h-screen relative overflow-hidden">
-      <LoginHero title={title} subtitle={subtitle} className="hidden lg:flex lg:w-[45%]" />
-
-      <div className="flex-1 flex items-center justify-center px-4 py-12 gradient-bg relative overflow-hidden">
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-primary/10 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-primary/10 rounded-full blur-3xl pointer-events-none"></div>
-
-        <Card className="w-full max-w-md animate-fade-in relative backdrop-blur-sm">
+    <LoginShell title={title} subtitle={subtitle}>
+      <Card className="glass w-full animate-fade-in">
           <CardHeader className="space-y-2 text-center pb-8">
             <div className="mx-auto w-16 h-16 gradient-primary rounded-2xl shadow-glow flex items-center justify-center mb-4">
               <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -455,7 +459,6 @@ export function Login() {
             )}
           </CardContent>
         </Card>
-      </div>
-    </div>
+    </LoginShell>
   )
 }

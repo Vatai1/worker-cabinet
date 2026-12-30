@@ -2,7 +2,7 @@ import { Sparkles, Plane, ClipboardList, FolderKanban, Calendar, Network, Send, 
 import { useAuthStore } from '@/core/auth/store/authStore'
 import { useModulesStore } from '@/shared/store/modulesStore'
 import { Card } from '@/shared/components/ui/Card'
-import { PageBanner } from '@/shared/components/PageBanner'
+import { ShapesCanvas } from '@/shared/components/three/ShapesCanvas'
 import { InstructionVideoCard, useInstructionVideos } from '@/shared/components/InstructionVideos'
 
 interface Feature {
@@ -33,12 +33,27 @@ export function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <PageBanner
-        icon={Sparkles}
-        eyebrow="Кабинет работника"
-        title={`Добро пожаловать${user?.firstName ? `, ${user.firstName}` : ''}!`}
-        subtitle="Это общее пространство компании для работы с отпусками, документами, проектами и опросами — всё, что раньше требовало бумаг и хождения по кабинетам, теперь в одном месте."
-      />
+      <div className="banner-3d relative flex min-h-[320px] items-center overflow-hidden rounded-2xl border border-border bg-card shadow-sm animate-slide-up">
+        <div aria-hidden className="absolute inset-x-0 top-0 h-[3px] gradient-primary" />
+        <ShapesCanvas className="absolute inset-0" density={0.85} />
+        <div aria-hidden className="banner-3d-scrim pointer-events-none absolute inset-0" />
+        <div className="relative flex flex-col gap-5 p-6 lg:flex-row lg:items-center lg:justify-between lg:p-7">
+          <div className="flex min-w-0 items-start gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl gradient-primary text-white shadow-lg shadow-primary/25 lg:h-14 lg:w-14">
+              <Sparkles className="h-6 w-6" />
+            </div>
+            <div className="min-w-0">
+              <p className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-primary/80">Кабинет работника</p>
+              <h1 className="text-2xl font-extrabold tracking-tight text-foreground lg:text-[28px]">
+                Добро пожаловать{user?.firstName ? `, ${user.firstName}` : ''}!
+              </h1>
+              <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">
+                Это общее пространство компании для работы с отпусками, документами, проектами и опросами — всё, что раньше требовало бумаг и хождения по кабинетам, теперь в одном месте.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <Card className="p-6 lg:p-8 animate-slide-up stagger-1">
         <div className="flex items-center gap-2.5 mb-1">

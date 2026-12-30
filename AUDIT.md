@@ -126,7 +126,7 @@ router.post('/login', authLimiter, validateLogin, ...)
 
 ### 4.1 Отсутствие `apiClient` — 30+ сырых fetch-вызовов (MEDIUM)
 
-Каждый сервисный файл (vacationApi.ts, surveyApi.ts, assistantApi.ts) повторяет один и тот же паттерн:
+Каждый сервисный файл (vacationApi.ts, surveyApi.ts) повторяет один и тот же паттерн:
 ```typescript
 const res = await fetch(`${API_BASE_URL}/path`, {
   method: 'POST',

@@ -40,9 +40,11 @@ export function LoginPreview({ title, subtitle, demoButtons, keycloak }: { title
         style={{ width: SCREEN_WIDTH, height: SCREEN_HEIGHT, transform: `scale(${scale})`, transformOrigin: 'top left' }}
         aria-hidden
       >
-        <LoginHero title={title} subtitle={subtitle} className="flex w-[45%]" />
-        <div className="relative flex flex-1 items-center justify-center gradient-bg px-4">
-          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-lg">
+        <div className="relative h-full w-full overflow-hidden gradient-bg">
+          <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-primary/25 blur-3xl" />
+          <div className="absolute -bottom-32 -right-24 h-80 w-80 rounded-full bg-accent/20 blur-3xl" />
+          <LoginHero title={title} subtitle={subtitle} className="absolute left-16 top-1/2 w-[36rem] -translate-y-1/2" />
+          <div className="glass absolute right-16 top-1/2 w-[26rem] -translate-y-1/2 rounded-2xl border border-border bg-card/80 p-8 shadow-lg">
             <div className="mb-8 space-y-2 text-center">
               <div className="mx-auto mb-4 h-16 w-16 rounded-2xl gradient-primary" />
               <div className="bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-3xl font-bold text-transparent">Личный кабинет</div>

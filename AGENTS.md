@@ -1,162 +1,123 @@
 # AGENTS.md
 
-Guidelines for agentic coding agents working in this repository.
+Guidelines for coding agents working in this repository.
 
-## Project Overview
+## Project
 
-Worker Cabinet is a full-stack HR management system:
-- **Frontend**: React 18 + TypeScript + Vite (port 3000) + Tailwind CSS (root directory)
-- **Backend**: Node.js + Express (port 5000) + PostgreSQL (`backend/`)
-- **State Management**: Zustand (auth token persisted to cookies, 7-day expiry)
-- **File Storage**: MinIO (S3-compatible)
-- **API Docs**: Custom dark-themed Swagger UI at `/api-docs` (dev only), spec at `/api-docs.json`
+Worker Cabinet is an HR system: a React 18 + TypeScript + Vite frontend in the repo root and a Node.js 26.x + Express + PostgreSQL API in `backend/`, with MinIO (S3) for files. These are two npm projects with separate lockfiles and `node_modules` — install both (`npm ci && npm --prefix backend ci`).
 
-## Build/Lint/Test Commands
+CI is `.github/workflows/ci.yml` (push to `main`, pull requests): it runs the checks below plus E2E, visual tests and Docker builds against temporary PostgreSQL and MinIO service containers. There are no git hooks and no linter for `backend/`.
+
+## Running locally
 
 ```bash
-npm run dev                                  # Start frontend + backend concurrently
-npm run lint && npm run typecheck            # MUST run after frontend changes
-npm run build                                # Production build
+cp backend/.env.example backend/.env   # first: compose reads it via --env-file. JWT_SECRET is mandatory, the API exits without it
+npm run dev:infra        # Postgres, MinIO, OnlyOffice from deploy/docker-compose.dev-no-kc.yml
+npm run backend:migrate
+npm run backend:seed     # demo data; dedicated local database only
+npm run dev:frontend     # Vite on :3000, proxies /api and /ws to :5000
+npm run dev:backend      # nodemon src/server.js on :5000; runs migrations on every start and exits if they fail
+npm run dev:worker       # mail and push delivery worker
+```
 
-cd backend && npm run dev                    # Backend with nodemon hot reload
-cd backend && npm run migrate                # Run database migrations
-cd backend && npm run seed                   # Seed test data
+- Do not run `npm run dev` in a non-interactive shell: its `dev:setup` step calls `read -p` (a Bash prompt) and hangs.
+- Swagger UI is at `http://localhost:5000/api-docs`, the spec at `/api-docs.json`; both are served only when `NODE_ENV` is not `production`.
+- The optional Keycloak SSO test stack is the root `docker-compose.yml` plus `docker/keycloak-test/`.
 
-# Run a single test file (requires running PostgreSQL)
-cd backend && node --test src/tests/auth.test.js
+## Checks
+
+```bash
+npm run lint                                   # ESLint with --max-warnings 0; backend/ is not covered
+npm run typecheck                              # tsc --noEmit: strict, noUnusedLocals, noUnusedParameters
+npm run test:components                        # Vitest for *.test.ts(x) under core/, modules/, shared/
+npx vitest run shared/components/layout/Sidebar.test.tsx     # single Vitest file
+cd backend && node --check src/routes/vacation.js           # the only backend syntax check
+npm --prefix backend run test:all              # node --test --test-concurrency=1
+npm --prefix backend run test:timesheet        # a named test:<name> script exists for some files only
+cd backend && node --test src/tests/travel-periods.test.js  # any single file
 cd backend && node --test --test-name-pattern="JWT Token" src/tests/auth.test.js
-cd backend && node --test src/tests/vacation-history.test.js
-cd backend && node --test src/tests/surveys.test.js
-cd backend && node --test src/tests/knowledge.test.js
-cd backend && node --test src/tests/timesheet.test.js
-
-# Test users (after seed): admin@example.com / ivanov@example.com / petrov@example.com — password: password123
+npx playwright test e2e/vacation/vacation-employee.spec.ts  # once before: npx playwright install chromium
+npm run test:visual                            # timesheet screenshots; own Vite on :4175, API mocked
 ```
 
-## Code Style
+- Run `npm run lint && npm run typecheck` after every frontend change. `npm run test:syntax` is a misnamed unit test, not a syntax check.
+- Most backend test files (those importing `./helpers.js`) are black-box HTTP tests against the running API at `http://localhost:5000/api` (`TEST_API_BASE_URL` overrides) and the seeded dev database. They create and change real rows and must restore what they touch. The remaining files may still need the database: check their imports.
+- Test logins are cached in `$TMPDIR/worker-cabinet-test-tokens.json` for 5 minutes. With `NODE_ENV` set to anything but `development`, the auth limiter allows 10 logins per 15 minutes; if logins start failing with 429, restart the API or delete that file.
+- nodemon restarts the API on any change under `backend/`, including saved test files. Wait for `GET /api/health` before running tests.
+- Seeded users, password `password123`: `admin@example.com`, `superadmin@example.com`, `elena@example.com` (hr), `petrov@example.com` (manager), `ivanov@example.com` (employee).
+- The visual job in `ci.yml` runs in `mcr.microsoft.com/playwright:v1.62.1-noble`; bump that tag together with `@playwright/test`, because the `*-linux.png` baselines are only reproducible in that image. Regenerate them by dispatching CI with `update_snapshots` and committing the `visual-snapshots` artifact.
 
-### No Comments
-Never add comments unless explicitly requested.
+## Deploy
 
-### No localStorage
-`localStorage` КАТЕГОРИЧЕСКИ НЕЛЬЗЯ использовать. Все пользовательские данные и настройки хранятся на сервере (PostgreSQL, cookies для авторизации). Существующие использования `localStorage` в коде — технический долг и должны быть удалены при рефакторинге.
+`npm run deploy:<dev|prod|single>:*` drives `deploy/deploy.js`; the Compose files and nginx config live in `deploy/`. `deploy/README.md` is partly outdated — the Compose files are the source of truth.
 
-### Module Settings Must Persist to DB
-Настройки модулей (`vacation`, `calendar`, `notifications`, `auth`) должны храниться в PostgreSQL, а не в хардкод-дефолтах на фронтенде. Backend-эндпоинты `GET/PATCH /api/admin/modules/:id/settings` необходимо реализовать. Таблица `modules` должна содержать JSONB-колонку `settings` для хранения настроек каждого модуля. Фронтенд (`moduleSettingsStore.ts`) уже написан для работы с этими эндпоинтами.
+## Architecture
 
-### Language
-Russian for all user-facing text and error messages.
+- Frontend: `App.tsx` (routes and guards), `core/` (auth, employees, settings, admin panel), `modules/<code>/` (feature modules with `pages/`, `components/`, `services/`, `store/`, `types/`), `shared/` (UI primitives in `shared/components/ui`, stores, `shared/lib`). `@/` aliases the repo root.
+- Most modules have a `MODULE.md` manifest: read it before changing a module (skill `read-manifest`).
+- Backend: `backend/src/server.js` registers every router under `/api` behind one global chain — `csrfMiddleware`, then `apiLimiter`, then `attachOrgContext`. Domain logic lives in `backend/src/lib/`.
+- A feature is switched by its module code: a `modules` table row (seeded from `defaultModules` in `migrate.js`) feeds `GET /api/modules`, which drives `ModuleGuard` and the sidebar's `module:` property on the frontend and `isModuleEnabledForOrg(code, orgId)` on the backend.
 
-### TypeScript/React (Frontend)
+### Multi-organization data
 
-**Imports Order**: React → External libs → `@/shared/*`, `@/core/*`, `@/modules/*` components → Icons → Stores → Lib utilities → API → Types
+Many tables carry `organization_id`. `attachOrgContext` resolves the organization from the `X-Organization-Id` header or the `active_org_id` cookie into `req.org` (`org_id`, `org_role`). A superadmin sending no header gets `req.org = null` and sees all organizations; the frontend drops the header on `/admin/global` for exactly that purpose.
 
-```typescript
-import { useState, useEffect } from 'react'
-import { useParams, Link } from 'react-router-dom'
-import { Card } from '@/shared/components/ui/Card'
-import { Button } from '@/shared/components/ui/Button'
-import { FolderKanban } from 'lucide-react'
-import { useAuthStore } from '@/core/auth/store/authStore'
-import { apiGet, apiPost } from '@/shared/lib/apiClient'
-import { formatDate, formatDateTime, getErrorMessage, cn } from '@/shared/lib/utils'
-import type { User, Project } from '@/shared/types'
-```
+- Reads: `orgScopedQuery(sql, values, req)` returns `{ text, values }` with `organization_id = $N` appended. It is also iterable, so `query(...orgScopedQuery(...))` works.
+- Writes: store `currentOrgId(req)` in `organization_id`.
 
-**Naming**: PascalCase files + named exports (`export function MyComponent`). Interfaces: `Props`, `ProjectDetail`. Constants: SCREAMING_SNAKE_CASE (file-level). CSS: Tailwind with `cn()`.
+Skipping either leaks data between organizations.
 
-**Component Pattern**:
-```typescript
-interface Props { projectId: string; onSave: () => void }
+### Access control
 
-export function MyComponent({ projectId, onSave }: Props) {
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+Authorization is by permission code, not by role name.
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setLoading(true); setError(null)
-    try {
-      await apiPost('/endpoint', { projectId })
-      onSave()
-    } catch (err: unknown) { setError(getErrorMessage(err)) }
-    finally { setLoading(false) }
-  }
-  return <div>...</div>
-}
-```
+- Routes: `authenticateToken`, then `requirePermission('<code>')` from `backend/src/lib/permissions.js`; `authorizeRoles` is legacy. The catalog with per-role defaults is `backend/src/lib/permissionCatalog.js`. Migrations grant the defaults to new codes and delete codes removed from the catalog; bump `MATRIX_VERSION` in `migrate.js` only to reset system roles to their defaults. `admin` and `superadmin` always pass.
+- Frontend: `permissions` arrive with `GET /api/auth/me`; gate UI with `useCan(code)` or `can(code)` from `@/shared/lib/permissions`. A user has a global role (`user.role`) and a role per organization (`org_role`): see `hasAnyRole`, `hasOrgRole`.
+- Guards in `App.tsx`: `ProtectedRoute`, `BlockOnboardingRoute`, `ModuleGuard`, `HRRoute` (`hr:access`), `ManagerRoute` (`timesheet:view`), `OnboardingRoute` (`onboarding:pass`), `AdminRoute` (`admin:access`), `SuperAdminRoute`.
+- A superadmin can impersonate a user or preview a role (cookies `imp_user`, `preview_role`). The real superadmin is then `req.realUser`: pass `req.realUser?.id` to the audit log. While impersonating a real user, every non-GET request except `/api/auth/impersonate/stop`, `/api/auth/logout` and `/api/auth/view-as` is rejected with 403.
+- Rows flagged `is_test` (the test users `*@wc.test` and the department «TEST Отдел») are hidden from everyone but a superadmin that is not previewing a role: list queries add `excludeTest(req, 'alias')`.
 
-**Frontend Auth**: Prefer `apiClient` helpers (`apiGet`, `apiPost`, `apiPut`, `apiPatch`, `apiDelete`) from `@/shared/lib/apiClient` — they handle auth headers and error parsing automatically. For raw fetch (streaming, FormData), use `getAuthHeaders()` / `getAuthHeadersWithContentType()` from `@/shared/lib/authHeaders`. Both read token from `auth_token` cookie. **Path alias**: `@/` → repo root.
+### Sessions and API calls
 
-**Utilities** (`shared/lib/utils.ts`): `cn()` Tailwind merge, `formatDate()`/`formatDateTime()` Russian locale, `formatCurrency()` RUB, `getErrorMessage()` extract from `unknown`.
-**API Client** (`shared/lib/apiClient.ts`): `apiGet<T>()`, `apiPost<T>()`, `apiPut<T>()`, `apiPatch<T>()`, `apiDelete()` — auto auth headers, error parsing, typed responses. Throws `ApiError` with `.status`, `.code`, `.message`.
+The session is two HttpOnly cookies (`auth_token`, `auth_refresh_token`) set by the backend; browser code cannot read the token. Every request needs `credentials: 'include'` and the headers from `getAuthHeaders()` or `getAuthHeadersWithContentType()` (`@/shared/lib/authHeaders`): the CSRF token (`X-CSRF-Token`, double-submit with the `csrf_token` cookie) and `X-Organization-Id`. A raw mutating `fetch` without them fails with 403.
 
-### Backend (Node.js/Express)
+Prefer `apiGet`, `apiPost`, `apiPut`, `apiPatch`, `apiDelete` from `@/shared/lib/apiClient`: they add the headers, retry once on 401 via `/auth/refresh` and throw `ApiError` (`status`, `code`, `message`). `API_BASE_URL` from `@/shared/lib/api` defaults to the relative `/api`, served by the Vite proxy in development and by nginx in production.
 
-**ES Modules**: `"type": "module"` — `import`/`export`, `.js` extensions in imports.
+## Conventions
 
-**Route Handler** — wrap with `asyncHandler`:
-```javascript
-import { asyncHandler, ValidationError, ForbiddenError } from '../middleware/errors.js'
-import { authenticateToken, authorizeRoles } from '../middleware/auth.js'
-import { query, getClient } from '../config/database.js'
+- No code comments unless asked. Russian for all user-facing text and error messages.
+- `localStorage` only through `readLocalPref` / `writeLocalPref` (`@/shared/lib/localPrefs`) and only for device-local UI preferences (theme, view toggles). User and organization settings belong in PostgreSQL.
+- Module settings are stored in PostgreSQL: global defaults in `modules.settings`, per-organization values in `module_overrides.settings`, read and written through `GET`/`PATCH /api/admin/modules/:id/settings`. Never replace them with frontend-only defaults.
+- Backend handlers are wrapped in `asyncHandler` and signal failures by throwing `ValidationError`, `UnauthorizedError`, `ForbiddenError`, `NotFoundError` or `ConflictError` from `middleware/errors.js`. They become `{ error, code }` with 400, 401, 403, 404 or 409.
 
-router.post('/:id/resource', authenticateToken, asyncHandler(async (req, res) => {
-  if (!field?.trim()) throw new ValidationError('Поле обязательно')
-  const check = await query('SELECT 1 FROM table WHERE id = $1 AND user_id = $2', [id, req.user.id])
-  if (check.rows.length === 0) throw new ForbiddenError()
-  const result = await query('INSERT INTO table (field) VALUES ($1) RETURNING *', [field])
-  res.status(201).json(result.rows[0])
-}))
-```
+  ```javascript
+  router.post('/', authenticateToken, requirePermission('vacation:manage'), asyncHandler(async (req, res) => {
+    if (!name?.trim()) throw new ValidationError('Название обязательно')
+    const result = await query('INSERT INTO table (name) VALUES ($1) RETURNING *', [name.trim()])
+    res.status(201).json(result.rows[0])
+  }))
+  ```
 
-**Transaction Pattern**:
-```javascript
-const client = await getClient()
-try {
-  await client.query('BEGIN')
-  const result = await client.query('INSERT INTO ... RETURNING *', [...])
-  await client.query('COMMIT')
-  res.status(201).json(result.rows[0])
-} catch (error) { await client.query('ROLLBACK'); throw error }
-finally { client.release() }
-```
+- Every 4xx/5xx JSON response is written to `error_log` (visible to admins), except 401 and 429. Set `res.locals.skipErrorLog = true` to opt out and `res.locals.errorCause = err` to attach the underlying cause.
+- Transactions: `inTransaction(async (client) => { ... })` from `config/database.js`, or `getClient()` with BEGIN, COMMIT, ROLLBACK and `release()`.
+- DATE columns are returned as `YYYY-MM-DD` strings (custom pg type parser). Format them with `formatDate()` from `@/shared/lib/utils`.
+- Notifications: `notify()` and `notifyBatch()` (`config/notifications.js`) only insert into `notification_queue`; pass `db: client` to write inside the business transaction. The worker process does the delivery.
+- Swagger: a JSDoc `@swagger` block on every route in `backend/src/routes/*.js`; new tags go into `backend/src/config/swagger.js`; quote YAML values that contain colons.
+- Schema: one idempotent `backend/src/db/migrate.js`. To retire rows (an old module or setting) add a `DELETE` there, as was done for the `analytics` and `substitution` modules.
+- Frontend: PascalCase files with named exports, pages lazy-loaded in `App.tsx`. `no-explicit-any` and unused locals or parameters are errors. Import order is a convention, not enforced: react, libraries, `@/shared` / `@/core` / `@/modules`, lucide icons, stores, lib, api, `import type`.
+- Sidebar (`shared/components/layout/Sidebar.tsx`): never remove existing nav items on your own initiative. A new item goes into every per-role list where it applies, and `Sidebar.test.tsx` covers the structure. If the user asks to delete a module, confirm before removing its nav items.
+- In `routes/onboarding.js` the literal paths (`/templates`, `/me`, ...) must be declared before `/:id`.
 
-**Error Classes** (`middleware/errors.js`): `ValidationError`(400), `UnauthorizedError`(401), `ForbiddenError`(403), `NotFoundError`(404), `ConflictError`(409). `asyncHandler` auto-catches; `errorHandler` also handles JWT + Postgres unique/FK violations.
+## Adding or removing a module
 
-**Database**: `$1, $2...` parameterized queries. `RETURNING *` for INSERT/UPDATE. DATE columns return raw `YYYY-MM-DD` (custom pg parser). **17 route groups** under `/api` prefix.
+The `create-module` skill lists outdated paths. The real touchpoints are: `defaultModules` in `migrate.js` → `routes/<code>.js` plus `app.use` in `server.js` → tag in `config/swagger.js` → `modules/<code>/` with `MODULE.md` → lazy route wrapped in `ModuleGuard` in `App.tsx` → nav items in `shared/components/layout/Sidebar.tsx` → permission codes in `lib/permissionCatalog.js` → `organization_id` and `orgScopedQuery` for per-organization data. Removing a module reverses all of it and deletes its rows from `modules` and `module_overrides` in `migrate.js`.
 
-### API Responses
+## Commits and releases
 
-- **Success**: JSON object/array directly
-- **Error**: `{ error: 'Russian message', code: 'ERROR_CODE' }`
-- **Status**: 200(GET/PUT), 201(POST), 400(validation), 401(unauthorized), 403(forbidden), 404(not found), 409(conflict), 500(server)
+- Conventional Commits: `feat(scope): ...`, `fix(scope): ...`, `chore: ...`.
+- A release is its own commit, `chore: bump version to X.Y.Z, changelog`: bump `version` in the root `package.json` and in `backend/package.json`, and add `## X.Y.Z — YYYY-MM-DD` at the top of `CHANGELOG.md`. `docker-build-push.sh` tags images with that version and refuses one that is already published; `.github/workflows/docker.yml` (manual dispatch) does the same in Actions after running the `ci.yml` gate and needs the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets. `.github/workflows/release.yml` (manual dispatch on `main`) automates the release commit: it bumps both `package.json` files and lockfiles, prepends a `## X.Y.Z — date` section built from the `## Unreleased` bullets plus a commit-derived draft (`.github/scripts/release-changelog.mjs`), pushes `chore: bump version to X.Y.Z, changelog`, then runs the gate and publishes on that commit. A commit pushed with `GITHUB_TOKEN` triggers no workflows, which is why the gate lives in the same run; re-run only failed jobs, never the whole release, or the version is bumped twice.
 
-### Swagger/API Documentation
+## Further reading
 
-JSDoc annotations on all route files generate OpenAPI 3.0 spec via `swagger-jsdoc` (`backend/src/config/swagger.js`).
-- Spec JSON: `GET /api-docs.json`
-- Custom UI: `GET /api-docs` (serves `backend/public/api-docs.html`, dev only)
-- Tags: Auth, Users, Vacation, Projects, Documents, Notifications, Departments, Surveys, Onboarding, Hierarchy, Dictionaries, Timesheet, Calendar, Inventory, Knowledge
-- When adding new routes, add JSDoc `@swagger` annotation before the `router.get/post/...` call
-- YAML descriptions with colons must be quoted: `description: 'Доступно для ролей: hr, admin'`
-
-## Roles and Access
-
-Roles: `employee`, `manager`, `hr`, `admin`, `onboarding`
-- all roles → `/dashboard`, `onboarding` → `/onboarding` (restricted to `/onboarding`, `/employees`, `/departments`)
-- Backend: `authenticateToken` + `authorizeRoles('admin', 'hr')`
-- Frontend guards in `App.tsx`: `ProtectedRoute`, `HRRoute`, `ManagerRoute`, `OnboardingRoute`, `BlockOnboardingRoute`
-
-## Important Notes
-
-1. **Always run** `npm run lint && npm run typecheck` after frontend changes
-2. **Always update Swagger** when modifying API routes — add or update JSDoc `@swagger` annotations for new/changed endpoints, keep them consistent with actual request/response shapes and status codes
-3. **Schema changes**: Add SQL to `backend/src/db/migrate.js` (monolithic migration, idempotent)
-4. **Date handling**: `formatDate()` from `@/shared/lib/utils` — parses `YYYY-MM-DD` as local date (pg pool configured to return DATE as raw strings)
-5. **Environment**: `cp backend/.env.example backend/.env` — configure `DB_*`, `JWT_SECRET` (required, no fallback), `S3_*`
-6. **API base URL**: `import { API_BASE_URL } from '@/shared/lib/api'` — reads `VITE_API_BASE_URL`, defaults to `http://localhost:5000/api`
-7. **API client**: Prefer `apiGet/apiPost/apiPut/apiPatch/apiDelete` from `@/shared/lib/apiClient` over raw fetch. Use raw fetch only for streaming, FormData uploads, or custom headers.
-8. **Sidebar**: NEVER remove existing nav items from `shared/components/layout/Sidebar.tsx`
-9. **Route file order matters**: In `onboarding.js`, literal paths (`/templates`, `/me`) must precede parameterized paths (`/:id`) to avoid Express matching them as params
-10. **Vite port auto-kill**: `vite.config.ts` includes a plugin that kills processes on port 3000 before starting dev server (Windows-only `taskkill`)
+- `CLAUDE.md` — domain rules per subsystem (vacations, timesheets, notification delivery, Keycloak-to-organization mapping, name declensions).
+- `README.md` — setup and testing; `deploy/README.md` — deployment.

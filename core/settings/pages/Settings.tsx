@@ -20,7 +20,7 @@ export function Settings() {
   const [pushEnabled, setPushEnabled] = useState(false)
   const [pushPublicKey, setPushPublicKey] = useState('')
   const [pushLoading, setPushLoading] = useState(false)
-  const { darkMode, toggleTheme } = useUIStore()
+  const { darkMode, toggleTheme, backdrop3d, setBackdrop3d } = useUIStore()
   const [hideDepartment, setHideDepartment] = useState<boolean | null>(null)
   const [savingHideDepartment, setSavingHideDepartment] = useState(false)
 
@@ -150,6 +150,18 @@ export function Settings() {
             <Switch
               checked={darkMode}
               onCheckedChange={toggleTheme}
+            />
+          </div>
+          <div className="mt-4 flex items-center justify-between">
+            <div className="space-y-0.5">
+              <Label>Объемный фон</Label>
+              <p className="text-xs text-muted-foreground">
+                Трехмерные фигуры на фоне разделов
+              </p>
+            </div>
+            <Switch
+              checked={backdrop3d}
+              onCheckedChange={setBackdrop3d}
             />
           </div>
         </CollapsibleCard>

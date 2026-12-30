@@ -1,0 +1,1681 @@
+<!doctype html>
+<html lang="ru" data-screen="dashboard" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кабинет работника · Прототип 02 · ЦРЦТ 2.0</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%232FD3BE'/%3E%3C/svg%3E">
+<style>
+:root{
+--bg:#F3F5F9;--surface:#FFFFFF;--surface-2:#EEF2F8;--surface-3:#E2E8F2;
+--text:#0F1B33;--text-2:#4A5A78;--text-3:#5D6C89;
+--border:#DCE3EF;--border-2:#C4CFE1;
+--primary:#0050B2;--primary-hover:#00418F;--on-primary:#FFFFFF;--primary-text:#0050B2;--primary-tint:#E6EEF9;
+--teal-text:#0B6E6E;--teal-tint:#E0F3F3;
+--success-text:#13753F;--success-tint:#E6F4EC;
+--warning-text:#935C00;--warning-tint:#FDF1DE;
+--danger-text:#B4262F;--danger-tint:#FBE7E8;
+--neutral-text:#4A5A78;--neutral-tint:#EEF2F8;
+--shadow-card:0 1px 2px rgba(15,27,51,.04);
+--shadow-pop:0 12px 32px rgba(15,27,51,.14),0 1px 2px rgba(15,27,51,.06);
+--tip-bg:#0F1B33;--tip-fg:#FFFFFF;
+--scrim:rgba(15,27,51,.38)
+}
+html[data-theme="dark"]{
+--bg:#0E1424;--surface:#151C30;--surface-2:#1B2440;--surface-3:#243055;
+--text:#E8ECF5;--text-2:#A3AEC6;--text-3:#8591AB;
+--border:#27314F;--border-2:#36436C;
+--primary:#1F6FE0;--primary-hover:#1A63CC;--on-primary:#FFFFFF;--primary-text:#7DB4F5;--primary-tint:rgba(47,127,234,.20);
+--teal-text:#2CC5C0;--teal-tint:rgba(44,197,192,.14);
+--success-text:#34C077;--success-tint:rgba(52,192,119,.14);
+--warning-text:#F0A52A;--warning-tint:rgba(240,165,42,.14);
+--danger-text:#F6757D;--danger-tint:rgba(242,99,108,.14);
+--neutral-text:#A3AEC6;--neutral-tint:rgba(163,174,198,.14);
+--shadow-card:0 1px 2px rgba(0,0,0,.25);
+--shadow-pop:0 12px 32px rgba(0,0,0,.5),0 1px 2px rgba(0,0,0,.3);
+--tip-bg:#E8ECF5;--tip-fg:#0F1B33;
+--scrim:rgba(0,0,0,.55)
+}
+[data-screen-id]{display:none}
+html[data-screen="login"] [data-screen-id="login"],
+html[data-screen="dashboard"] [data-screen-id="dashboard"],
+html[data-screen="vacation"] [data-screen-id="vacation"],
+html[data-screen="employees"] [data-screen-id="employees"],
+html[data-screen="profile"] [data-screen-id="profile"]{display:block}
+html[data-screen="login"] [data-shell]{display:none!important}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.px-bar{position:fixed;right:16px;bottom:16px;z-index:9999;display:flex;align-items:center;gap:2px;padding:6px 8px;border-radius:999px;background:rgba(17,24,39,.94);color:#d1d5db;font:500 12px/1 "Azoft Sans",system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.px-bar>*{border:0;background:none;color:inherit;font:inherit;padding:0}
+.px-title{padding:0 10px 0 6px;color:#9ca3af;white-space:nowrap}
+.px-sep{width:1px;height:16px;background:rgba(255,255,255,.16);margin:0 4px}
+.px-btn{padding:9px 10px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.px-btn:hover{background:rgba(255,255,255,.1);color:#fff}
+.px-btn:focus-visible{outline:2px solid #60a5fa;outline-offset:1px}
+html[data-screen="login"] .px-btn[data-go="login"],
+html[data-screen="dashboard"] .px-btn[data-go="dashboard"],
+html[data-screen="vacation"] .px-btn[data-go="vacation"],
+html[data-screen="employees"] .px-btn[data-go="employees"],
+html[data-screen="profile"] .px-btn[data-go="profile"],
+html[data-theme="light"] .px-btn[data-mode="light"],
+html[data-theme="dark"] .px-btn[data-mode="dark"]{background:rgba(255,255,255,.18);color:#fff}
+@media (max-width:900px){.px-bar{left:8px;right:8px;justify-content:center;flex-wrap:wrap;border-radius:16px}.px-title,.px-sep{display:none}}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:400 14px/20px "Azoft Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,p,ul,ol,dl,dd,dt,figure,form{margin:0;padding:0}
+ul,ol{list-style:none}
+button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;color:inherit}
+a{color:inherit;text-decoration:none}
+svg{display:block}
+[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-card)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:10px;border:1px solid transparent;white-space:nowrap;font-size:14px;line-height:1;transition:background .15s,border-color .15s,color .15s}
+.btn .ic{width:16px;height:16px}
+.btn-primary{background:var(--primary);color:var(--on-primary);font-weight:700}
+.btn-primary:hover{background:var(--primary-hover)}
+.btn-secondary{background:var(--surface);border-color:var(--border-2);color:var(--text)}
+.btn-secondary:hover{background:var(--surface-2)}
+.btn-ghost{color:var(--text-2)}
+.btn-ghost:hover{background:var(--surface-2);color:var(--text)}
+.btn-danger:hover{color:var(--danger-text);background:var(--danger-tint)}
+.btn-sm{height:32px;padding:0 10px;font-size:13px}
+.btn-sm .ic{width:15px;height:15px}
+.btn-icon{width:36px;height:36px;padding:0;border-radius:10px;color:var(--text-2);display:inline-grid;place-items:center;flex:none;transition:background .15s,color .15s}
+.btn-icon:hover{background:var(--surface-2);color:var(--text)}
+.btn-icon .ic{width:18px;height:18px}
+.btn-xs{width:28px;height:28px;border-radius:8px}
+.btn-xs .ic{width:16px;height:16px}
+.btn-block{width:100%}
+.link{display:inline-flex;align-items:center;gap:4px;color:var(--primary-text);font-weight:700;font-size:13px;line-height:20px;border-radius:8px;padding:2px 6px;white-space:nowrap;transition:background .15s}
+.link:hover{background:var(--primary-tint)}
+.link .ic{width:16px;height:16px;transition:transform .15s}
+.link:hover .ic{transform:translateX(2px)}
+.inp{display:flex;align-items:center;gap:8px;height:36px;padding:0 8px 0 12px;background:var(--surface);border:1px solid var(--border-2);border-radius:10px;transition:border-color .15s,box-shadow .15s}
+.inp .ic{width:16px;height:16px;color:var(--text-3)}
+.inp input{flex:1;min-width:0;border:0;outline:0;background:none;height:100%;font-size:14px;color:var(--text)}
+.inp input::placeholder{color:var(--text-3);opacity:1}
+.inp:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-tint)}
+.inp input:focus-visible{outline:0}
+.in-btn{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--text-3)}
+.in-btn:hover{background:var(--surface-2);color:var(--text)}
+.in-btn .ic{width:16px;height:16px}
+.sel{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;height:36px;min-width:132px;padding:0 10px 0 12px;border:1px solid var(--border-2);border-radius:10px;background:var(--surface);font-size:14px;white-space:nowrap;transition:border-color .15s}
+.sel:hover{border-color:var(--primary)}
+.sel .ic{width:16px;height:16px;color:var(--text-3)}
+.sel[data-pop][aria-expanded="true"]{border-color:var(--primary)}
+.pop{position:relative}
+.menu{position:absolute;top:calc(100% + 6px);right:0;z-index:80;min-width:100%;padding:6px;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-pop);display:none}
+.menu[data-open]{display:block}
+.menu-l{left:0;right:auto;min-width:232px}
+.mi{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:6px 10px;border-radius:8px;font-size:14px;text-align:left;white-space:nowrap;transition:background .12s}
+.mi:hover{background:var(--surface-2)}
+.mi .ic{width:16px;height:16px;color:var(--text-2)}
+.mi b{font-weight:700}
+.mi small{display:block;font-size:12px;line-height:16px;color:var(--text-2);white-space:normal}
+.mi-st{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2);font-weight:400}
+.mo .ic{opacity:0;color:var(--primary-text)}
+.mo[aria-checked="true"] .ic{opacity:1}
+.mo[aria-checked="true"]{font-weight:700}
+.menu-sep{height:1px;background:var(--border);margin:6px 4px}
+.menu-h{padding:8px 10px 6px;font-size:12px;line-height:16px;font-weight:700;color:var(--text-3)}
+.menu-f{display:flex;justify-content:space-between;align-items:center;padding:6px 4px 2px;border-top:1px solid var(--border);margin-top:6px}
+.st{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:6px;font-size:12px;line-height:1;white-space:nowrap;background:var(--neutral-tint);color:var(--neutral-text)}
+.st i{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.st-ok{background:var(--success-tint);color:var(--success-text)}
+.st-warn{background:var(--warning-tint);color:var(--warning-text)}
+.st-danger{background:var(--danger-tint);color:var(--danger-text)}
+.st-primary{background:var(--primary-tint);color:var(--primary-text)}
+.tag{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;background:var(--surface-2);color:var(--text-2);font-size:12px;line-height:1;white-space:nowrap;font-weight:700}
+.tag-me{background:var(--primary-tint);color:var(--primary-text)}
+.count{min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--surface-2);color:var(--text-2);font-size:12px;font-weight:700;display:inline-grid;place-items:center;line-height:1}
+.count-accent{background:var(--primary-tint);color:var(--primary-text)}
+.av{width:36px;height:36px;border-radius:50%;display:inline-grid;place-items:center;flex:none;background:var(--primary);color:var(--on-primary);font-size:13px;line-height:1;font-weight:700;letter-spacing:.2px}
+.av-24{width:24px;height:24px;font-size:12px}
+.av-28{width:28px;height:28px;font-size:12px}
+.av-32{width:32px;height:32px;font-size:12px}
+.av-80{width:80px;height:80px;font-size:28px}
+.av[data-dept]{background:var(--dt);color:var(--dc)}
+.av[data-dept="dev"],.stack i[data-dept="dev"]{--dc:#0050B2;--dt:#E6EEF9}
+.av[data-dept="qa"],.stack i[data-dept="qa"]{--dc:#13753F;--dt:#E6F4EC}
+.av[data-dept="devops"],.stack i[data-dept="devops"]{--dc:#6D28D9;--dt:#F0EAFB}
+.av[data-dept="analytics"],.stack i[data-dept="analytics"]{--dc:#0B6E6E;--dt:#E0F3F3}
+.av[data-dept="hr"],.stack i[data-dept="hr"]{--dc:#935C00;--dt:#FDF1DE}
+.av[data-dept="design"],.stack i[data-dept="design"]{--dc:#A21CAF;--dt:#F9E8F7}
+.av[data-dept="support"],.stack i[data-dept="support"]{--dc:#3730A3;--dt:#EBEBFA}
+html[data-theme="dark"] .av[data-dept="dev"],html[data-theme="dark"] .stack i[data-dept="dev"]{--dc:#7DB4F5;--dt:rgba(47,127,234,.22)}
+html[data-theme="dark"] .av[data-dept="qa"],html[data-theme="dark"] .stack i[data-dept="qa"]{--dc:#34C077;--dt:rgba(52,192,119,.18)}
+html[data-theme="dark"] .av[data-dept="devops"],html[data-theme="dark"] .stack i[data-dept="devops"]{--dc:#B69AF8;--dt:rgba(167,139,250,.20)}
+html[data-theme="dark"] .av[data-dept="analytics"],html[data-theme="dark"] .stack i[data-dept="analytics"]{--dc:#2CC5C0;--dt:rgba(44,197,192,.18)}
+html[data-theme="dark"] .av[data-dept="hr"],html[data-theme="dark"] .stack i[data-dept="hr"]{--dc:#F0A52A;--dt:rgba(240,165,42,.18)}
+html[data-theme="dark"] .av[data-dept="design"],html[data-theme="dark"] .stack i[data-dept="design"]{--dc:#F0A6D8;--dt:rgba(240,166,216,.16)}
+html[data-theme="dark"] .av[data-dept="support"],html[data-theme="dark"] .stack i[data-dept="support"]{--dc:#A5B4FC;--dt:rgba(165,180,252,.18)}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:var(--surface-2)}
+.seg button{height:30px;padding:0 10px;border-radius:8px;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-2);white-space:nowrap;transition:background .15s,color .15s}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:var(--surface);color:var(--text);font-weight:700;box-shadow:var(--shadow-card)}
+.seg .ic{width:16px;height:16px}
+.kbd{display:inline-flex;align-items:center;height:22px;padding:0 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-2);font-size:12px;line-height:1;white-space:nowrap;font-family:inherit}
+
+[data-shell]{display:flex;align-items:stretch;min-height:100vh}
+.rail-col{flex:none;width:64px;position:relative;z-index:40;background:var(--surface);border-right:1px solid var(--border)}
+.rail{position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+.rail-logo{height:56px;width:100%;flex:none;display:grid;place-items:center;color:var(--primary);border-bottom:1px solid var(--border)}
+html[data-theme="dark"] .rail-logo{color:#FFFFFF}
+.rail-logo .ic{width:30px;height:35px}
+.rail-mid{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px;padding:12px 0}
+.zone{display:flex;justify-content:center}
+.rail-btn{position:relative;width:44px;height:44px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;color:var(--text-2);flex:none;transition:background .15s,color .15s}
+.rail-btn>.ic{width:20px;height:20px}
+.rail-btn:hover{background:var(--surface-2);color:var(--text)}
+.rb-label{display:none}
+.rb-badge{position:absolute;top:3px;right:3px;min-width:16px;height:16px;padding:0 4px;border-radius:10px;background:var(--primary);color:var(--on-primary);font-size:12px;line-height:16px;font-weight:700;text-align:center;border:2px solid var(--surface);box-sizing:content-box}
+.rail-btn.on,.zone[data-open]>.rail-btn{background:var(--primary-tint);color:var(--primary-text)}
+.rail-btn.on::before{content:"";position:absolute;left:-10px;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--primary)}
+.rail-btn[data-tip]::after{content:attr(data-tip);position:absolute;left:54px;top:50%;transform:translate(-4px,-50%);padding:6px 10px;border-radius:8px;background:var(--tip-bg);color:var(--tip-fg);font-size:12px;line-height:16px;font-weight:400;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .12s,transform .12s,visibility .12s;pointer-events:none;box-shadow:var(--shadow-pop);z-index:10}
+.rail-btn[data-tip]:hover::after,.rail-btn[data-tip]:focus-visible::after{opacity:1;visibility:visible;transform:translate(0,-50%)}
+.rail-bot{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0 14px;border-top:1px solid var(--border)}
+.rail-av{border-radius:50%;padding:0;width:36px;height:36px;display:grid;place-items:center}
+.rail-av:hover{background:var(--surface-2)}
+
+.fly{position:absolute;left:72px;z-index:5;width:384px;padding:8px;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-pop);opacity:0;visibility:hidden;transform:translateX(-8px);transition:opacity .14s ease-out,transform .14s ease-out,visibility 0s linear .14s}
+.fly::before{content:"";position:absolute;left:-9px;top:-8px;bottom:-8px;width:9px}
+.zone[data-open]>.fly{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.fly-h{display:flex;align-items:center;gap:12px;padding:8px 10px 12px}
+.fi{width:36px;height:36px;border-radius:10px;background:var(--primary-tint);color:var(--primary-text);display:grid;place-items:center;flex:none}
+.fi .ic{width:18px;height:18px}
+.fly-t{font-size:15px;line-height:20px;font-weight:700}
+.fly-s{font-size:12px;line-height:16px;color:var(--text-2)}
+.nv{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:8px 10px;border-radius:10px;text-align:left;transition:background .12s}
+.nv .ic{width:18px;height:18px;color:var(--text-2)}
+.nv-txt{display:flex;flex-direction:column;min-width:0;flex:1;gap:1px}
+.nv-txt b{font-size:14px;line-height:18px;font-weight:700}
+.nv-txt small{font-size:12px;line-height:16px;color:var(--text-2)}
+.nv-b{align-self:flex-start;margin-top:3px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--surface-2);color:var(--text-2);font-size:12px;line-height:20px;font-weight:700;display:inline-grid;place-items:center}
+.nv:hover{background:var(--surface-2)}
+.nv.on{background:var(--primary-tint)}
+.nv.on .nv-txt b,.nv.on .ic{color:var(--primary-text)}
+.nv.on .nv-b{background:var(--surface);color:var(--primary-text)}
+.fly-2{width:756px}
+.fly-cols{display:grid;grid-template-columns:minmax(0,338px) minmax(0,1fr);gap:20px;align-items:stretch}
+.fly-col{display:flex;flex-direction:column;min-width:0}
+.fly-g{display:flex;align-items:center;gap:6px;padding:8px 10px 6px;font-size:12px;line-height:16px;font-weight:700;color:var(--text-3)}
+.fly-g .ic{width:14px;height:14px}
+.fly-g+.fly-g,.nv-c+.fly-g{margin-top:8px}
+.nv-c{display:flex;align-items:center;gap:10px;width:100%;height:34px;padding:0 10px;border-radius:8px;font-size:13px;text-align:left;white-space:nowrap;transition:background .12s}
+.nv-c .ic{width:16px;height:16px;color:var(--text-2)}
+.nv-c:hover{background:var(--surface-2)}
+.sub{display:grid;grid-template-columns:1fr 1fr;column-gap:8px;padding:1px 10px 7px 36px}
+.sub button{display:flex;align-items:center;height:22px;font-size:12px;color:var(--text-2);text-align:left;white-space:nowrap}
+.sub button:hover{color:var(--primary-text);text-decoration:underline;text-underline-offset:2px}
+.fly-card{margin-top:auto;padding:14px;border-radius:12px;background:var(--primary-tint);display:flex;flex-direction:column;gap:10px}
+.fc-row{display:flex;align-items:baseline;gap:8px;font-size:13px;line-height:18px;color:var(--text-2)}
+.fc-row b{font-size:20px;line-height:22px;color:var(--primary-text);min-width:16px;text-align:right}
+.fly-card .btn{margin-top:4px}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:100vh}
+.top{position:sticky;top:0;z-index:30;height:56px;flex:none;background:var(--surface);border-bottom:1px solid var(--border)}
+.top-in{max-width:1280px;height:100%;margin:0 auto;padding:0 24px;display:flex;align-items:center;gap:12px}
+.hamb{display:none}
+.crumbs{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;font-size:14px;line-height:20px;margin-right:4px}
+.crumbs>[data-crumb]{display:none;align-items:center;gap:6px;min-width:0}
+html[data-screen="dashboard"] .crumbs>[data-crumb="dashboard"],
+html[data-screen="vacation"] .crumbs>[data-crumb="vacation"],
+html[data-screen="employees"] .crumbs>[data-crumb="employees"],
+html[data-screen="profile"] .crumbs>[data-crumb="profile"]{display:flex}
+.crumb-zone{color:var(--text-2)}
+.crumb-cur{font-weight:700}
+.crumbs .ic{width:14px;height:14px;color:var(--text-3)}
+.search{display:flex;align-items:center;gap:8px;height:36px;min-width:0;width:288px;padding:0 6px 0 10px;border-radius:10px;background:var(--surface-2);color:var(--text-2);font-size:14px;transition:background .15s,color .15s}
+.search:hover{background:var(--surface-3);color:var(--text)}
+.search-txt{flex:1;text-align:left}
+.search .ic{width:16px;height:16px}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:4px}
+.org{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 8px 0 12px;border:1px solid var(--border-2);border-radius:10px;background:var(--surface);font-size:14px;font-weight:700;margin-right:4px;transition:background .15s}
+.org:hover{background:var(--surface-2)}
+.org[aria-expanded="true"]{border-color:var(--primary)}
+.org .ic{width:16px;height:16px;color:var(--text-2)}
+.org .org-chev{color:var(--text-3);width:14px;height:14px}
+.top-sep{width:1px;height:24px;background:var(--border);margin:0 8px}
+.user{display:flex;align-items:center;gap:10px;height:44px;padding:0 6px 0 4px;border-radius:12px;transition:background .15s}
+.user:hover{background:var(--surface-2)}
+.user-txt{display:flex;flex-direction:column;line-height:16px;min-width:0}
+.user-txt b{font-size:13px;white-space:nowrap}
+.user-txt small{font-size:12px;color:var(--text-2);white-space:nowrap}
+.user>.ic{width:14px;height:14px;color:var(--text-3)}
+.ibadge{position:absolute;top:3px;right:3px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--primary);color:var(--on-primary);font-size:12px;line-height:16px;font-weight:700;text-align:center;border:2px solid var(--surface);box-sizing:content-box}
+html[data-theme="light"] [data-mode="light"]{display:none}
+html[data-theme="dark"] [data-mode="dark"]{display:none}
+
+.page{padding:24px 0 48px;flex:1}
+.wrap{max-width:1280px;margin:0 auto;padding:0 24px}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px}
+.page-head h1{font-size:24px;line-height:32px;font-weight:700}
+.page-sub{font-size:15px;line-height:22px;color:var(--text-2);margin-top:2px}
+.page-actions{display:flex;gap:8px;flex:none}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:12px 20px}
+.card-t{font-size:18px;line-height:24px;font-weight:700;display:flex;align-items:center;gap:8px}
+.card-s{font-size:13px;line-height:18px;color:var(--text-2);margin-top:2px}
+.card-f{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:10px 20px;border-top:1px solid var(--border);font-size:13px;color:var(--text-2)}
+.dash-grid{display:grid;gap:16px;margin-bottom:16px}
+.dash-grid.a{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.dash-grid.b{grid-template-columns:minmax(0,8fr) minmax(0,5fr)}
+.span-2{grid-column:1/-1}
+.dash-grid>.card{display:flex;flex-direction:column;min-width:0}
+
+.notice{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 8px 8px 12px;margin-bottom:16px;background:var(--primary-tint);border:1px solid var(--border);border-radius:14px}
+.notice-ic{width:32px;height:32px;border-radius:10px;background:var(--surface);color:var(--primary-text);display:grid;place-items:center;flex:none;box-shadow:var(--shadow-card)}
+.notice-ic .ic{width:16px;height:16px}
+.notice-txt{flex:1;min-width:0;display:flex;align-items:center;gap:10px;font-size:14px;line-height:20px}
+.notice .tag{background:var(--surface);border:1px solid var(--border)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.kpi{display:flex;flex-direction:column;gap:10px;min-width:0;padding:18px 20px 12px}
+.kpi-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.kpi-label{font-size:14px;line-height:20px;color:var(--text-2)}
+.kpi-ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--tint);color:var(--fg);flex:none}
+.kpi-ic .ic{width:16px;height:16px}
+.t-primary{--tint:var(--primary-tint);--fg:var(--primary-text)}
+.t-warn{--tint:var(--warning-tint);--fg:var(--warning-text)}
+.t-teal{--tint:var(--teal-tint);--fg:var(--teal-text)}
+.kpi-val{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.kpi-num{font-size:28px;line-height:30px;font-weight:700}
+.kpi-cap{font-size:13px;line-height:18px;color:var(--text-2)}
+.kpi-foot{margin-top:auto;padding-top:8px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;min-height:40px}
+.stack{display:flex;flex:none}
+.stack i{width:22px;height:22px;border-radius:50%;background:var(--dc);border:2px solid var(--surface);margin-left:-6px}
+.stack i:first-child{margin-left:0}
+
+.apr-list{display:flex;flex-direction:column;flex:1}
+.apr{display:grid;grid-template-columns:196px minmax(0,1fr) auto;gap:16px;align-items:center;padding:10px 20px;min-height:66px;border-top:1px solid var(--border);flex:1;transition:background .12s}
+.apr:hover{background:var(--surface-2)}
+.apr-who{display:flex;align-items:center;gap:10px;min-width:0}
+.apr-who>div{min-width:0}
+.apr-name{font-weight:700;font-size:14px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.apr-sub{font-size:12px;line-height:16px;color:var(--text-2);margin-top:1px}
+.apr-what{min-width:0}
+.apr-type{font-size:13px;line-height:18px}
+.apr-what .apr-sub{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.attach{display:inline-flex;align-items:center;gap:3px;color:var(--primary-text);font-size:12px;line-height:16px}
+.attach .ic{width:12px;height:12px}
+.apr-d{font-size:13px;color:var(--text-2);white-space:nowrap;display:inline-flex;align-items:baseline;gap:4px}
+.apr-d::before{content:"·";margin-right:4px;color:var(--text-3)}
+.apr-d b{color:var(--text);font-size:15px;font-weight:700}
+.apr-act{display:flex;gap:6px;justify-content:flex-end}
+
+.mr{display:grid;grid-template-columns:minmax(0,1fr) 120px 56px 160px;gap:12px;align-items:center;padding:0 20px;min-height:54px;border-top:1px solid var(--border)}
+.mr-h{min-height:36px;font-size:12px;font-weight:700;color:var(--text-2);background:var(--surface-2)}
+.mr-h>span:first-child{border-radius:0 10px 10px 0;margin-left:-20px;padding-left:20px}
+.mr-h>span:last-child{border-radius:10px 0 0 10px;margin-right:-20px;padding-right:20px}
+.mr-type{display:flex;align-items:center;gap:10px;min-width:0;font-size:13px;line-height:17px;font-weight:700}
+.mr-type .ic{width:16px;height:16px;color:var(--text-2)}
+.mr-per{font-size:13px;line-height:18px;color:var(--text-2)}
+.mr-days{font-size:13px;color:var(--text-2);text-align:right;white-space:nowrap}
+.mr-days b{color:var(--text);font-size:15px}
+.r{display:flex;align-items:center;gap:10px;padding:0 20px;min-height:46px;border-top:1px solid var(--border);flex:1}
+.r:hover{background:var(--surface-2)}
+.r-txt{min-width:0;flex:1}
+.r-txt b{display:block;font-size:13px;line-height:18px;font-weight:700}
+.r-txt small{display:block;font-size:12px;line-height:16px;color:var(--text-2)}
+.r-end{font-size:12px;line-height:16px;color:var(--text-2);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.r-end .ic{width:14px;height:14px}
+.r-end b{color:var(--text);font-size:13px}
+
+.cal{padding:0 20px 12px}
+.cal-dow{display:grid;grid-template-columns:repeat(7,1fr);height:28px;align-items:center}
+.cal-dow span{text-align:center;font-size:12px;line-height:16px;color:var(--text-3);font-weight:700}
+.cal-dow span:nth-child(n+6){color:var(--text-2)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.cal-d{position:relative;height:40px;display:grid;place-items:center;font-size:13px;font-variant-numeric:tabular-nums}
+.cal-d.we{color:var(--text-2)}
+.cal-d.aw{background:var(--primary-tint)}
+.cal-d.aw-f{border-radius:20px 0 0 20px}
+.cal-d.aw-l{border-radius:0 20px 20px 0}
+.cal-d.td{color:var(--on-primary);font-weight:700}
+.cal-d.td::before{content:"";position:absolute;width:30px;height:30px;border-radius:50%;background:var(--primary);z-index:0}
+.cal-d.td>span{position:relative;z-index:1}
+.cal-d.e::after{content:"";position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--ev)}
+.cal-d.td.e::after{background:var(--on-primary);bottom:3px}
+.e1{--ev:var(--teal-text)}
+.e2{--ev:var(--warning-text)}
+.e3{--ev:var(--primary-text)}
+html[data-theme="dark"] .cal-d.aw .e1{--ev:#2CC5C0}
+html[data-theme="dark"] .cal-d.aw .e2{--ev:#F0A52A}
+.cal-ev{padding:2px 20px 16px;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--border);margin-top:4px;padding-top:12px}
+.cal-ev li{display:flex;align-items:center;gap:8px;font-size:12px;line-height:18px}
+.cal-ev i{width:6px;height:6px;border-radius:50%;background:var(--c);flex:none}
+.cal-ev b{font-weight:700;min-width:76px;color:var(--text-2)}
+.cal-legend{display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;color:var(--text-2);margin-bottom:6px}
+.cal-legend i{width:14px;height:8px;border-radius:4px;background:var(--primary-tint);flex:none}
+
+.videos{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:4px 20px 20px}
+.video{display:flex;gap:16px;align-items:center;padding:12px;border:1px solid var(--border);border-radius:14px;min-width:0;transition:border-color .15s,background .15s}
+.video:hover{border-color:var(--border-2);background:var(--surface-2)}
+.thumb{position:relative;width:176px;aspect-ratio:16/9;flex:none;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#0B3F8F 0%,#0050B2 55%,#1F6FE0 100%);isolation:isolate}
+.thumb::before{content:"";position:absolute;inset:0;z-index:0;background-image:radial-gradient(rgba(255,255,255,.28) 1.5px,transparent 2px);background-size:16px 16px}
+.mini{position:absolute;left:16px;top:14px;right:46px;bottom:28px;z-index:1;background:#FFFFFF;border-radius:8px;padding:9px;display:flex;flex-direction:column;gap:6px;box-shadow:0 6px 16px rgba(0,22,60,.3)}
+.mini-h{height:7px;width:46%;border-radius:3px;background:#C9D6EA}
+.mini-f{height:9px;border-radius:3px;background:#E6EBF4}
+.mini-btns{display:flex;gap:5px;margin-top:auto}
+.mini-b{height:12px;width:42px;border-radius:4px;background:#0050B2}
+.mini-o{height:12px;width:30px;border-radius:4px;background:#DCE3EF}
+.mini-r{display:flex;align-items:center;gap:6px}
+.mini-r i{width:14px;height:14px;border-radius:50%;background:#D6E2F5;flex:none}
+.mini-r span{flex:1;height:6px;border-radius:3px;background:#E6EBF4}
+.mini-r b{width:16px;height:9px;border-radius:3px;background:#D6E2F5}
+.mini-r b.p{background:#0050B2}
+.thumb-play{position:absolute;right:8px;bottom:8px;z-index:2;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.94);color:#0050B2;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,22,60,.3);transition:transform .15s}
+.thumb-play .ic{width:16px;height:16px;fill:currentColor}
+.video:hover .thumb-play{transform:scale(1.08)}
+.thumb-time{position:absolute;left:8px;bottom:8px;z-index:2;height:20px;padding:0 6px;border-radius:6px;background:rgba(15,27,51,.82);color:#FFFFFF;font-size:12px;line-height:20px}
+.video-txt{min-width:0;flex:1}
+.video-txt h3{font-size:15px;line-height:20px;font-weight:700}
+.video-meta{display:flex;align-items:center;gap:12px;margin-top:8px;font-size:12px;line-height:16px;color:var(--text-2)}
+.video-meta span{display:inline-flex;align-items:center;gap:4px}
+.video-meta .ic{width:14px;height:14px}
+.video .link{margin-top:10px}
+
+.balance{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);border-radius:20px;margin-bottom:16px}
+.bal{padding:20px 24px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bal+.bal{border-left:1px solid var(--border)}
+.bal-label{font-size:13px;line-height:18px;color:var(--text-2);display:flex;align-items:center;gap:6px}
+.bal-label .ic{width:14px;height:14px}
+.bal-val{display:flex;align-items:baseline;gap:8px}
+.bal-num{font-size:28px;line-height:32px;font-weight:700}
+.bal-cap{font-size:15px;line-height:22px;color:var(--text-2)}
+.bar{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;margin-top:4px}
+.bar span{display:block;height:100%;border-radius:3px;background:var(--primary)}
+.w50{width:50%}
+.bal-legend{display:flex;gap:16px;font-size:12px;line-height:18px;color:var(--text-2);margin-top:4px}
+.bal-legend span{display:inline-flex;align-items:center;gap:6px}
+.bal-legend i{width:8px;height:8px;border-radius:2px;background:var(--surface-3)}
+.bal-legend span:first-child i{background:var(--primary)}
+.bal-legend b{color:var(--text)}
+.bal-note{font-size:12px;line-height:18px;color:var(--text-2);margin-top:4px}
+.tabs{display:flex;gap:2px;padding:0 20px;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+.tab{position:relative;display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 12px;color:var(--text-2);font-size:14px;white-space:nowrap;transition:color .15s,background .15s}
+.tab:hover{color:var(--text);background:var(--surface-2)}
+.tab.on{color:var(--primary-text);font-weight:700}
+.tab.on::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:2px;border-radius:2px;background:var(--primary)}
+.tab-b{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--surface-2);color:var(--text-2);font-size:12px;line-height:20px;font-weight:700;display:inline-grid;place-items:center}
+.tab.on .tab-b{background:var(--primary-tint);color:var(--primary-text)}
+.filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:16px 20px}
+.filters .inp{width:264px}
+.filters .spacer{flex:1}
+.tbl-title{display:flex;align-items:center;gap:8px;padding:0 20px 12px;font-size:14px;font-weight:700}
+.tbl-title .count{font-weight:700}
+.tbl-wrap{overflow-x:auto;border-top:1px solid var(--border)}
+.tbl{width:100%;min-width:880px;border-collapse:collapse;font-size:13px;line-height:18px}
+.tbl th{text-align:left;height:40px;padding:0 12px;font-size:12px;line-height:16px;font-weight:700;color:var(--text-2);background:var(--surface-2);white-space:nowrap}
+.tbl th:first-child{padding-left:20px}
+.tbl th:last-child{padding-right:20px}
+.tbl td{height:44px;padding:6px 12px;border-top:1px solid var(--border);vertical-align:middle}
+.tbl tbody tr:first-child td{border-top:0}
+.tbl td:first-child{padding-left:20px}
+.tbl td:last-child{padding-right:20px}
+.tbl tbody tr{transition:background .12s}
+.tbl tbody tr:hover{background:var(--surface-2)}
+.tbl .ta-r{text-align:right}
+.tbl .ta-c{text-align:center}
+.tbl .wrap-nowrap{white-space:nowrap}
+.tbl-min{min-width:0}
+.cell-who{display:flex;align-items:center;gap:10px;min-width:0}
+.cell-who>div{min-width:0}
+.cell-who b{display:block;font-size:13px;line-height:18px;white-space:nowrap}
+.cell-who small{display:block;font-size:12px;line-height:16px;color:var(--text-2)}
+.cell-type{display:flex;align-items:center;gap:10px;font-weight:700}
+.cell-type .ic{width:16px;height:16px;color:var(--text-2)}
+.muted{color:var(--text-2)}
+.lnk{color:var(--text);font-weight:700;border-radius:4px}
+.lnk:hover{color:var(--primary-text);text-decoration:underline;text-underline-offset:2px}
+.tbl-f{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:10px 20px;border-top:1px solid var(--border);font-size:13px;color:var(--text-2)}
+.pager{display:flex;gap:2px;align-items:center}
+.pager button{min-width:32px;height:32px;padding:0 8px;border-radius:8px;display:grid;place-items:center;color:var(--text-2);font-size:13px;transition:background .12s,color .12s}
+.pager button:hover{background:var(--surface-2);color:var(--text)}
+.pager .cur{background:var(--primary);color:var(--on-primary);font-weight:700}
+.pager .cur:hover{background:var(--primary)}
+.pager .dots{min-width:24px;color:var(--text-3);text-align:center}
+.pager .ic{width:16px;height:16px}
+.empty{padding:40px 20px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.empty .ei{width:48px;height:48px;border-radius:14px;background:var(--surface-2);color:var(--text-2);display:grid;place-items:center;margin-bottom:4px}
+.empty h3{font-size:15px;line-height:20px;font-weight:700}
+.empty p{font-size:13px;line-height:18px;color:var(--text-2)}
+.empty .link{margin-top:6px}
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:16px 20px}
+.toolbar .inp{width:300px}
+.toolbar .spacer{flex:1}
+.emp-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:16px;padding:20px;border-top:1px solid var(--border)}
+.ecard{border:1px solid var(--border);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0;transition:border-color .15s,background .15s}
+.ecard:hover{border-color:var(--border-2);background:var(--surface-2)}
+.ecard-top{display:flex;align-items:center;gap:12px;min-width:0}
+.ecard-top .av{width:44px;height:44px;font-size:14px}
+.ecard-top>div{min-width:0}
+.ecard-top b{display:block;font-size:14px;line-height:18px}
+.ecard-top small{display:block;font-size:12px;line-height:16px;color:var(--text-2);margin-top:1px}
+.ecard-mail{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--text-2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ecard-mail .ic{width:14px;height:14px;flex:none}
+.ecard-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
+[data-emp-view="list"] .emp-cards{display:none}
+[data-emp-view="cards"] .emp-table{display:none}
+
+.bc{display:flex;align-items:center;gap:6px;font-size:13px;line-height:20px;margin-bottom:16px;flex-wrap:wrap}
+.bc button{color:var(--text-2);border-radius:6px;padding:2px 4px}
+.bc button:hover{color:var(--primary-text);background:var(--primary-tint)}
+.bc .ic{width:14px;height:14px;color:var(--text-3)}
+.bc span{font-weight:700;padding:2px 4px}
+.prof-head{display:flex;align-items:center;gap:20px;padding:24px;margin-bottom:16px;flex-wrap:wrap}
+.ph-txt{flex:1;min-width:0}
+.ph-name{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ph-name h1{font-size:24px;line-height:32px;font-weight:700}
+.ph-role{font-size:15px;line-height:22px;color:var(--text-2);margin-top:2px}
+.prof-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px;align-items:start}
+.prof-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.dl{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;padding:0 20px 12px}
+.dl>div{padding:12px 0;border-top:1px solid var(--border);min-width:0}
+.dl dt{font-size:12px;line-height:16px;color:var(--text-2)}
+.dl dd{font-size:14px;line-height:20px;margin-top:2px;font-weight:700}
+.dl dd small{display:block;font-size:12px;line-height:16px;color:var(--text-2);font-weight:400}
+.dl.one{grid-template-columns:1fr}
+.dl-i{display:flex;align-items:flex-start;gap:10px}
+.dl-i .ic{width:16px;height:16px;color:var(--text-2);margin-top:2px}
+.dl-i>div{min-width:0}
+.zones{padding:0 20px 8px;display:flex;flex-direction:column}
+.zone-r{display:grid;grid-template-columns:180px minmax(0,1fr) 92px;gap:16px;align-items:center;min-height:44px;border-top:1px solid var(--border);padding:8px 0}
+.zone-r:first-child{border-top:0}
+.zone-r b{font-size:14px;line-height:18px;font-weight:700}
+.zone-r .bar{margin:0}
+.zone-r .zc{font-size:13px;color:var(--text-2);text-align:right;white-space:nowrap}
+.zone-r .zc b{font-size:14px;color:var(--text)}
+.w100{width:100%}
+.w33{width:33.333%}
+.prj{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;min-height:48px;padding:0 20px;border-top:1px solid var(--border)}
+.prj-main{display:flex;align-items:center;gap:10px;min-width:0}
+.prj-main .ic{width:16px;height:16px;color:var(--text-2)}
+.prj-main b{display:block;font-size:13px;line-height:18px}
+.prj-main small{display:block;font-size:12px;line-height:16px;color:var(--text-2)}
+
+.pal{position:fixed;inset:0;z-index:200;display:none;align-items:flex-start;justify-content:center;padding:12vh 16px 16px;background:var(--scrim)}
+.pal[data-open]{display:flex}
+.pal-box{width:100%;max-width:580px;background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow-pop);overflow:hidden}
+.pal-in{display:flex;align-items:center;gap:10px;height:56px;padding:0 18px;border-bottom:1px solid var(--border)}
+.pal-in .ic{width:18px;height:18px;color:var(--text-3)}
+.pal-in input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:15px;color:var(--text)}
+.pal-in input::placeholder{color:var(--text-3)}
+.pal-list{max-height:52vh;overflow:auto;padding:8px}
+.pal-g{font-size:12px;line-height:16px;font-weight:700;color:var(--text-3);padding:10px 10px 4px}
+.pal-i{display:flex;align-items:center;gap:10px;width:100%;height:40px;padding:0 10px;border-radius:10px;font-size:14px;text-align:left}
+.pal-i .ic{width:16px;height:16px;color:var(--text-2)}
+.pal-i[aria-selected="true"]{background:var(--primary-tint);color:var(--primary-text)}
+.pal-i[aria-selected="true"] .ic{color:var(--primary-text)}
+.pal-zone{margin-left:auto;font-size:12px;line-height:16px;color:var(--text-3)}
+.pal-empty{padding:32px 16px;text-align:center;font-size:14px;color:var(--text-2)}
+.pal-f{display:flex;gap:16px;padding:10px 18px;border-top:1px solid var(--border);font-size:12px;line-height:18px;color:var(--text-2);flex-wrap:wrap}
+.pal-f span{display:inline-flex;align-items:center;gap:6px}
+
+.login{display:grid;grid-template-columns:minmax(0,48fr) minmax(0,52fr);min-height:100vh}
+.login-brand{position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;gap:24px;padding:40px 48px;color:#FFFFFF;background:linear-gradient(155deg,#003A80 0%,#0050B2 58%,#1266CF 100%)}
+html[data-theme="dark"] .login-brand{background:linear-gradient(155deg,#061936 0%,#0A2C66 58%,#0F3F8F 100%)}
+.login-brand::before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at 72% 62%,#000 15%,transparent 72%);mask-image:radial-gradient(ellipse at 72% 62%,#000 15%,transparent 72%)}
+.login-brand::after{content:"";position:absolute;z-index:-1;width:560px;height:560px;right:-180px;bottom:-260px;border-radius:50%;background:radial-gradient(circle,rgba(47,127,224,.7),transparent 68%)}
+.lb-top{display:flex;align-items:center;gap:12px}
+.lb-logo{width:34px;height:40px}
+.lb-org{font-size:14px;font-weight:700}
+.lb-body{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:24px}
+.lb-txt h1{font-size:40px;line-height:44px;font-weight:700;max-width:420px}
+.lb-txt>p{margin-top:16px;font-size:16px;line-height:24px;max-width:400px;color:rgba(255,255,255,.84)}
+.lb-feats{margin-top:32px;display:flex;flex-direction:column;gap:12px}
+.lb-feats li{display:flex;align-items:center;gap:12px}
+.lb-fi{width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.14);display:grid;place-items:center;flex:none}
+.lb-fi .ic{width:16px;height:16px}
+.lb-feats b{display:block;font-size:14px;line-height:18px;font-weight:700}
+.lb-feats small{display:block;font-size:12px;line-height:16px;color:rgba(255,255,255,.84)}
+.hero{position:relative;width:316px;height:318px;flex:none}
+.hero-b{position:absolute;right:-10px;top:4px;width:236px;height:212px;border-radius:18px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);background-image:radial-gradient(rgba(255,255,255,.5) 2px,transparent 2.5px);background-size:30px 30px;background-position:15px 15px}
+.hero-a{position:absolute;left:0;bottom:14px;width:316px;padding:16px;border-radius:16px;background:#FFFFFF;color:#0F1B33;box-shadow:0 24px 48px rgba(0,22,60,.35);display:flex;flex-direction:column;gap:14px}
+.ha-top{display:flex;align-items:center;gap:10px}
+.ha-av{width:36px;height:36px;border-radius:50%;background:#0050B2;color:#FFFFFF;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+.ha-top>b{flex:1;min-width:0;font-size:13px;line-height:16px;white-space:nowrap}
+.ha-sub{font-size:12px;line-height:16px;color:#4A5A78;margin-top:-6px}
+.ha-st{font-size:12px;height:22px;padding:0 8px;border-radius:6px;background:#E6F4EC;color:#13753F;display:inline-flex;align-items:center;gap:6px;font-weight:700;white-space:nowrap;flex:none}
+.ha-st::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.ha-bar{height:6px;border-radius:3px;background:#EEF2F8;overflow:hidden}
+.ha-bar span{display:block;width:50%;height:100%;border-radius:3px;background:#0050B2}
+.ha-foot{display:flex;justify-content:space-between;font-size:12px;line-height:16px;color:#4A5A78}
+.ha-foot b{color:#0F1B33}
+.login-form{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:40px 24px}
+.login-card{width:100%;max-width:424px;padding:32px;border-radius:20px;display:flex;flex-direction:column}
+.login-t{font-size:24px;line-height:32px;font-weight:700;margin-bottom:16px}
+.f-label{font-size:13px;line-height:18px;font-weight:700;margin:12px 0 6px;display:block}
+.login-card .inp{height:42px}
+.login-card .btn{height:42px;margin-top:12px}
+.login-card .btn+.btn{margin-top:8px}
+.demo{margin-top:24px;padding-top:20px;border-top:1px solid var(--border)}
+.demo-h{display:flex;align-items:center;gap:8px;font-size:13px;line-height:18px}
+.demo-h .ic{width:16px;height:16px;color:var(--text-2)}
+.demo-h b{font-weight:700}
+.demo-h small{color:var(--text-2)}
+.demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.copy{font-size:12px;line-height:16px;color:var(--text-3)}
+
+@media (max-width:1279px){
+.lb-body{grid-template-columns:1fr}
+.hero{display:none}
+}
+@media (max-width:1200px){
+.user-txt{display:none}
+.search{width:232px}
+.fly-cols{grid-template-columns:minmax(0,300px) minmax(0,1fr)}
+.fly-2{width:712px}
+}
+@media (max-width:1180px){
+.dash-grid.a,.dash-grid.b{grid-template-columns:1fr}
+.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+.videos{grid-template-columns:1fr}
+.balance{grid-template-columns:1fr}
+.bal+.bal{border-left:0;border-top:1px solid var(--border)}
+.prof-grid{grid-template-columns:1fr}
+}
+.vis0{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mi-out{color:var(--danger-text)}
+.mi-out .ic{color:var(--danger-text)}
+.mi-out:hover{background:var(--danger-tint)}
+.cell-name{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.cal-nav{display:flex;gap:4px}
+tr.me td{background:var(--primary-tint)}
+tr.me:hover td{background:var(--primary-tint)}
+.r-list{display:flex;flex-direction:column;flex:1}
+.r{flex:1}
+.pv{display:flex;align-items:center;gap:12px;min-height:58px;padding:10px 20px;border-top:1px solid var(--border)}
+.pv-ic{width:34px;height:34px;border-radius:10px;background:var(--surface-2);color:var(--text-2);display:grid;place-items:center;flex:none}
+.pv-ic .ic{width:16px;height:16px}
+.pv-txt{flex:1;min-width:0}
+.pv-txt b{display:block;font-size:14px;line-height:18px}
+.pv-txt small{display:block;font-size:12px;line-height:16px;color:var(--text-2);margin-top:1px}
+.apr-end{justify-content:flex-end}
+html[data-screen="vacation"] .rail-btn[data-zone="my"],
+html[data-screen="employees"] .rail-btn[data-zone="people"],
+html[data-screen="profile"] .rail-btn[data-zone="people"],
+html[data-screen="dashboard"] .rail-btn[data-zone="home"]{background:var(--primary-tint);color:var(--primary-text)}
+html[data-screen="dashboard"] .rail-btn[data-zone="home"]::before,
+html[data-screen="vacation"] .rail-btn[data-zone="my"]::before,
+html[data-screen="employees"] .rail-btn[data-zone="people"]::before,
+html[data-screen="profile"] .rail-btn[data-zone="people"]::before{content:"";position:absolute;left:-10px;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--primary)}
+html[data-screen="vacation"] .nv[data-nav="my:vacation"],
+html[data-screen="employees"] .nv[data-nav="people:employees"],
+html[data-screen="profile"] .nv[data-nav="people:employees"]{background:var(--primary-tint)}
+html[data-screen="vacation"] .nv[data-nav="my:vacation"] .nv-txt b,
+html[data-screen="vacation"] .nv[data-nav="my:vacation"] .ic,
+html[data-screen="employees"] .nv[data-nav="people:employees"] .nv-txt b,
+html[data-screen="employees"] .nv[data-nav="people:employees"] .ic,
+html[data-screen="profile"] .nv[data-nav="people:employees"] .nv-txt b,
+html[data-screen="profile"] .nv[data-nav="people:employees"] .ic{color:var(--primary-text)}
+@media (max-width:900px){
+.hamb{display:inline-grid}
+.rail-col{position:fixed;left:0;top:0;bottom:0;width:300px;transform:translateX(-102%);transition:transform .2s ease-out;box-shadow:var(--shadow-pop)}
+html[data-drawer="open"] .rail-col{transform:none}
+html[data-drawer="open"] body::after{content:"";position:fixed;inset:0;z-index:35;background:var(--scrim)}
+.rail{position:static;height:auto;overflow-y:auto}
+.zone{display:block}
+.rail-logo{height:52px}
+.rail-btn[data-tip]::after{display:none}
+.rb-label{display:inline;flex:1;text-align:left;font-size:14px;font-weight:700;margin-left:12px}
+.rail-btn{width:100%;justify-content:flex-start;padding:0 14px;border-radius:0;height:48px}
+html[data-screen] .rail-mid .rail-btn::before{left:0;top:10px;bottom:10px}
+.rb-badge{position:static;margin-left:auto}
+.rail-mid{gap:0;padding:8px 0}
+.fly{position:static;width:auto;opacity:1;visibility:visible;transform:none;box-shadow:none;border:0;border-radius:0;padding:0 0 8px 14px;background:var(--surface)}
+.fly::before{display:none}
+.fly{display:none}
+.zone[data-open]>.fly{display:block}
+.fly-h{padding:6px 10px 8px 10px}
+.fly-cols{grid-template-columns:1fr;gap:8px}
+.fly-card{display:none}
+.nv{min-height:50px}
+.crumbs{margin-right:0}
+.crumb-zone,.crumbs .ic{display:none}
+.crumb-cur{font-size:15px}
+.search{width:36px;padding:0;justify-content:center;background:transparent}
+.search-txt,.search .kbd{display:none}
+.search:hover{background:var(--surface-2)}
+.org,.top-sep{display:none}
+.top-in{padding:0 12px;gap:4px}
+.top-right{gap:2px}
+.user{padding:0 4px 0 2px;gap:6px;height:40px}
+.page{padding:16px 0 32px}
+.wrap{padding:0 16px}
+.page-head{flex-direction:column;align-items:stretch}
+.page-actions{width:100%}
+.page-actions .btn{flex:1}
+.notice{flex-wrap:wrap}
+.notice-txt{flex-basis:calc(100% - 44px)}
+.notice .link{margin-left:44px}
+.notice .btn-icon{margin-left:auto}
+.apr{grid-template-columns:minmax(0,1fr);gap:10px}
+.apr-act{justify-content:flex-start}
+.mr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"type st" "per days";row-gap:4px}
+.mr-h{display:none}
+.mr-type{grid-area:type}
+.mr-per{grid-area:per}
+.mr-days{grid-area:days}
+.mr-st{grid-area:st}
+.zone-r{grid-template-columns:minmax(0,1fr) 92px;row-gap:6px}
+.zone-r .bar{grid-column:1/-1;grid-row:2}
+.prof-head{padding:20px;gap:16px}
+.prof-head .page-actions{width:100%}
+.videos{padding:4px 16px 16px}
+.video{flex-direction:column;align-items:stretch}
+.thumb{width:100%}
+.filters .inp{width:100%}
+.toolbar .inp{width:100%}
+.card-f{flex-direction:column;align-items:flex-start;gap:4px}
+.r{flex-wrap:wrap}
+.r-end{width:100%;padding-left:42px}
+.demo-h{flex-wrap:wrap}
+}
+@media (max-width:640px){
+.stack{display:none}
+}
+@media (max-width:520px){
+.kpis{grid-template-columns:1fr 1fr;gap:12px}
+.kpi{padding:14px 14px 10px}
+.kpi-val{flex-direction:column;gap:2px;align-items:flex-start}
+.kpi-label{font-size:13px}
+.kpi-ic{width:28px;height:28px}
+.kpi-top{gap:8px}
+.dl{grid-template-columns:1fr}
+.login-brand{padding:24px 20px;gap:16px}
+.lb-txt h1{font-size:28px;line-height:32px}
+.lb-txt>p{font-size:14px;line-height:20px;margin-top:8px}
+.lb-feats{display:none}
+.login-form{padding:24px 16px 32px;gap:16px}
+.login-card{padding:24px}
+}
+@media (max-width:1023px){
+.login{grid-template-columns:1fr}
+.login-brand{min-height:0}
+}
+@media (prefers-reduced-motion:reduce){
+*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="i-layout-dashboard" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></symbol><symbol id="i-user-round" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 0 0-16 0"></path></symbol><symbol id="i-user-cog" viewBox="0 0 24 24"><circle cx="18" cy="15" r="3"></circle><circle cx="9" cy="7" r="4"></circle><path d="M10 15H6a4 4 0 0 0-4 4v2"></path><path d="m21.7 16.4-.9-.3"></path><path d="m15.2 13.9-.9-.3"></path><path d="m16.6 18.7.3-.9"></path><path d="m19.1 12.2.3-.9"></path><path d="m19.6 18.7-.4-1"></path><path d="m16.8 12.3-.4-1"></path><path d="m14.3 16.6 1-.4"></path><path d="m20.7 13.8 1-.4"></path></symbol><symbol id="i-users-round" viewBox="0 0 24 24"><path d="M18 21a8 8 0 0 0-16 0"></path><circle cx="10" cy="8" r="5"></circle><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"></path></symbol><symbol id="i-network" viewBox="0 0 24 24"><rect x="16" y="16" width="6" height="6" rx="1"></rect><rect x="2" y="16" width="6" height="6" rx="1"></rect><rect x="9" y="2" width="6" height="6" rx="1"></rect><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"></path><path d="M12 12V8"></path></symbol><symbol id="i-plane" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></symbol><symbol id="i-plane-takeoff" viewBox="0 0 24 24"><path d="M2 22h20"></path><path d="M6.36 17.4 4 17l-2-4 1.1-.55a2 2 0 0 1 1.8 0l.17.1a2 2 0 0 0 1.8 0L8 12 5 6l.9-.45a2 2 0 0 1 2.09.2l4.02 3a2 2 0 0 0 2.1.2l4.19-2.06a2.41 2.41 0 0 1 1.73-.17L21 7a1.4 1.4 0 0 1 .87 1.99l-.38.76c-.23.46-.6.84-1.07 1.08L7.58 17.2a2 2 0 0 1-1.22.18Z"></path></symbol><symbol id="i-building-2" viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"></path><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"></path><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"></path><path d="M10 6h4"></path><path d="M10 10h4"></path><path d="M10 14h4"></path><path d="M10 18h4"></path></symbol><symbol id="i-building" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2" ry="2"></rect><path d="M9 22v-4h6v4"></path><path d="M8 6h.01"></path><path d="M16 6h.01"></path><path d="M12 6h.01"></path><path d="M12 10h.01"></path><path d="M12 14h.01"></path><path d="M16 10h.01"></path><path d="M16 14h.01"></path><path d="M8 10h.01"></path><path d="M8 14h.01"></path></symbol><symbol id="i-folder-kanban" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"></path><path d="M8 10v4"></path><path d="M12 10v2"></path><path d="M16 10v6"></path></symbol><symbol id="i-folder-open" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"></path></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line></symbol><symbol id="i-calendar-days" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line><path d="M8 14h.01"></path><path d="M12 14h.01"></path><path d="M16 14h.01"></path><path d="M8 18h.01"></path><path d="M12 18h.01"></path><path d="M16 18h.01"></path></symbol><symbol id="i-calendar-check" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line><path d="m9 16 2 2 4-4"></path></symbol><symbol id="i-calendar-clock" viewBox="0 0 24 24"><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"></path><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h5"></path><path d="M17.5 17.5 16 16.25V14"></path><path d="M22 16a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z"></path></symbol><symbol id="i-clipboard-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="M12 11h4"></path><path d="M12 16h4"></path><path d="M8 11h.01"></path><path d="M8 16h.01"></path></symbol><symbol id="i-clipboard-check" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path></symbol><symbol id="i-list-checks" viewBox="0 0 24 24"><path d="m3 17 2 2 4-4"></path><path d="m3 7 2 2 4-4"></path><path d="M13 6h8"></path><path d="M13 12h8"></path><path d="M13 18h8"></path></symbol><symbol id="i-boxes" viewBox="0 0 24 24"><path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z"></path><path d="m7 16.5-4.74-2.85"></path><path d="m7 16.5 5-3"></path><path d="M7 16.5v5.17"></path><path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z"></path><path d="m17 16.5-5-3"></path><path d="m17 16.5 4.74-2.85"></path><path d="M17 16.5v5.17"></path><path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z"></path><path d="M12 8 7.26 5.15"></path><path d="m12 8 4.74-2.85"></path><path d="M12 13.5V8"></path></symbol><symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path></symbol><symbol id="i-book-marked" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path><polyline points="10 2 10 10 13 7 16 10 16 2"></polyline></symbol><symbol id="i-book-open" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></symbol><symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" x2="8" y1="13" y2="13"></line><line x1="16" x2="8" y1="17" y2="17"></line><line x1="10" x2="8" y1="9" y2="9"></line></symbol><symbol id="i-files" viewBox="0 0 24 24"><path d="M15.5 2H8.6c-.4 0-.8.2-1.1.5-.3.3-.5.7-.5 1.1v12.8c0 .4.2.8.5 1.1.3.3.7.5 1.1.5h9.8c.4 0 .8-.2 1.1-.5.3-.3.5-.7.5-1.1V6.5L15.5 2z"></path><path d="M3 7.6v12.8c0 .4.2.8.5 1.1.3.3.7.5 1.1.5h9.8"></path><path d="M15 2v5h5"></path></symbol><symbol id="i-file-stack" viewBox="0 0 24 24"><path d="M16 2v5h5"></path><path d="M21 6v6.5c0 .8-.7 1.5-1.5 1.5h-7c-.8 0-1.5-.7-1.5-1.5v-9c0-.8.7-1.5 1.5-1.5H17l4 4z"></path><path d="M7 8v8.8c0 .3.2.6.4.8.2.2.5.4.8.4H15"></path><path d="M3 12v8.8c0 .3.2.6.4.8.2.2.5.4.8.4H11"></path></symbol><symbol id="i-file-check-2" viewBox="0 0 24 24"><path d="M4 22h14a2 2 0 0 0 2-2V7.5L14.5 2H6a2 2 0 0 0-2 2v4"></path><polyline points="14 2 14 8 20 8"></polyline><path d="m3 15 2 2 4-4"></path></symbol><symbol id="i-file-plus-2" viewBox="0 0 24 24"><path d="M4 22h14a2 2 0 0 0 2-2V7.5L14.5 2H6a2 2 0 0 0-2 2v4"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M3 15h6"></path><path d="M6 12v6"></path></symbol><symbol id="i-file-edit" viewBox="0 0 24 24"><path d="M4 13.5V4a2 2 0 0 1 2-2h8.5L20 7.5V20a2 2 0 0 1-2 2h-5.5"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M10.42 12.61a2.1 2.1 0 1 1 2.97 2.97L7.95 21 4 22l.99-3.95 5.43-5.44Z"></path></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></symbol><symbol id="i-bell-ring" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path><path d="M4 2C2.8 3.7 2 5.7 2 8"></path><path d="M22 8c0-2.3-.8-4.3-2-6"></path></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></symbol><symbol id="i-settings-2" viewBox="0 0 24 24"><path d="M20 7h-9"></path><path d="M14 17H5"></path><circle cx="17" cy="17" r="3"></circle><circle cx="7" cy="7" r="3"></circle></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></symbol><symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"></path></symbol><symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"></path></symbol><symbol id="i-chevrons-up-down" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"></path><path d="m7 9 5-5 5 5"></path></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></symbol><symbol id="i-log-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" x2="9" y1="12" y2="12"></line></symbol><symbol id="i-log-in" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" x2="3" y1="12" y2="12"></line></symbol><symbol id="i-crown" viewBox="0 0 24 24"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"></path></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"></path><path d="M22 2 11 13"></path></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></symbol><symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" x2="19" y1="8" y2="14"></line><line x1="22" x2="16" y1="11" y2="11"></line></symbol><symbol id="i-bar-chart-3" viewBox="0 0 24 24"><path d="M3 3v18h18"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></symbol><symbol id="i-briefcase" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="7" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"></circle><path d="m21 2-9.6 9.6"></path><path d="m15.5 7.5 3 3L22 7l-3-3"></path></symbol><symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"></path><path d="m9 12 2 2 4-4"></path></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"></path></symbol><symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></symbol><symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5"></circle><circle cx="17.5" cy="10.5" r=".5"></circle><circle cx="8.5" cy="7.5" r=".5"></circle><circle cx="6.5" cy="12.5" r=".5"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path><path d="M5 3v4"></path><path d="M19 17v4"></path><path d="M3 5h4"></path><path d="M17 19h4"></path></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></symbol><symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></symbol><symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></symbol><symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="M12 5v14"></path></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"></path></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></symbol><symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></symbol><symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path><line x1="2" x2="22" y1="2" y2="22"></line></symbol><symbol id="i-filter" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" x2="12" y1="3" y2="15"></line></symbol><symbol id="i-more-horizontal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></symbol><symbol id="i-more-vertical" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></symbol><symbol id="i-layout-grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="14" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect></symbol><symbol id="i-list" viewBox="0 0 24 24"><line x1="8" x2="21" y1="6" y2="6"></line><line x1="8" x2="21" y1="12" y2="12"></line><line x1="8" x2="21" y1="18" y2="18"></line><line x1="3" x2="3.01" y1="6" y2="6"></line><line x1="3" x2="3.01" y1="12" y2="12"></line><line x1="3" x2="3.01" y1="18" y2="18"></line></symbol><symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></symbol><symbol id="i-graduation-cap" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></symbol><symbol id="i-video" viewBox="0 0 24 24"><path d="m22 8-6 4 6 4V8Z"></path><rect width="14" height="12" x="2" y="6" rx="2" ry="2"></rect></symbol><symbol id="i-check-circle" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><path d="m9 11 3 3L22 4"></path></symbol><symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></symbol><symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path><path d="m15 5 4 4"></path></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"></path><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"></path><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"></path></symbol><symbol id="i-command" viewBox="0 0 24 24"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"></path></symbol><symbol id="i-panel-left" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect><line x1="9" x2="9" y1="3" y2="21"></line></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></symbol><symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 22h14"></path><path d="M5 2h14"></path><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"></path><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"></path></symbol><symbol id="i-scroll-text" viewBox="0 0 24 24"><path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"></path><path d="M19 17V5a2 2 0 0 0-2-2H4"></path><path d="M15 8h-5"></path><path d="M15 12h-5"></path></symbol><symbol id="i-megaphone" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"></path><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path></symbol><symbol id="i-palmtree" viewBox="0 0 24 24"><path d="M13 8c0-2.76-2.46-5-5.5-5S2 5.24 2 8h2l1-1 1 1h4"></path><path d="M13 7.14A5.82 5.82 0 0 1 16.5 6c3.04 0 5.5 2.24 5.5 5h-3l-1-1-1 1h-3"></path><path d="M5.89 9.71c-2.15 2.15-2.3 5.47-.35 7.43l4.24-4.25.7-.7.71-.71 2.12-2.12c-1.95-1.96-5.27-1.8-7.42.35z"></path><path d="M11 15.5c.5 2.5-.17 4.5-1 6.5h4c2-5.5-.5-12-1-14"></path></symbol><symbol id="i-tent-tree" viewBox="0 0 24 24"><circle cx="4" cy="4" r="2"></circle><path d="m14 5 3-3 3 3"></path><path d="m14 10 3-3 3 3"></path><path d="M17 14V2"></path><path d="M17 14H7l-5 8h20Z"></path><path d="M8 14v8"></path><path d="m9 14 5 8"></path></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"></path><path d="M7 7h.01"></path></symbol><symbol id="i-badge-check" viewBox="0 0 24 24"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"></path><path d="m9 12 2 2 4-4"></path></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path><path d="M2 12h20"></path></symbol><symbol id="i-heart-handshake" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path><path d="M12 5 9.04 7.96a2.17 2.17 0 0 0 0 3.08v0c.82.82 2.13.85 3 .07l2.07-1.9a2.82 2.82 0 0 1 3.79 0l2.96 2.66"></path><path d="m18 15-2-2"></path><path d="m15 18-2-2"></path></symbol><symbol id="i-coffee" viewBox="0 0 24 24"><path d="M17 8h1a4 4 0 1 1 0 8h-1"></path><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path><line x1="6" x2="6" y1="2" y2="4"></line><line x1="10" x2="10" y1="2" y2="4"></line><line x1="14" x2="14" y1="2" y2="4"></line></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></symbol><symbol id="i-bookmark" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"></path></symbol><symbol id="i-lightbulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></symbol><symbol id="i-help-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></symbol><symbol id="i-external-link" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" x2="21" y1="14" y2="3"></line></symbol><symbol id="i-keyboard" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2" ry="2"></rect><path d="M6 8h.001"></path><path d="M10 8h.001"></path><path d="M14 8h.001"></path><path d="M18 8h.001"></path><path d="M8 12h.001"></path><path d="M12 12h.001"></path><path d="M16 12h.001"></path><path d="M7 16h10"></path></symbol><symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"></path></symbol><symbol id="i-cake" viewBox="0 0 24 24"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"></path><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"></path><path d="M2 21h20"></path><path d="M7 8v3"></path><path d="M12 8v3"></path><path d="M17 8v3"></path><path d="M7 4h0.01"></path><path d="M12 4h0.01"></path><path d="M17 4h0.01"></path></symbol><symbol id="i-git-branch" viewBox="0 0 24 24"><line x1="6" x2="6" y1="3" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></symbol><symbol id="i-message-square" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></symbol><symbol id="i-smartphone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"></rect><path d="M12 18h.01"></path></symbol><symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"></rect><line x1="8" x2="16" y1="21" y2="21"></line><line x1="12" x2="12" y1="17" y2="21"></line></symbol><symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5V19A9 3 0 0 0 21 19V5"></path><path d="M3 12A9 3 0 0 0 21 12"></path></symbol><symbol id="i-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"></rect><rect width="20" height="8" x="2" y="14" rx="2" ry="2"></rect><line x1="6" x2="6.01" y1="6" y2="6"></line><line x1="6" x2="6.01" y1="18" y2="18"></line></symbol><symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></symbol><symbol id="i-navigation" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></symbol><symbol id="i-menu" viewBox="0 0 24 24"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></symbol><symbol id="i-circle-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="1"></circle></symbol><symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><path d="m7 22-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></symbol><symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"></path><path d="m18 2 4 4-4 4"></path><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"></path><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"></path><path d="m18 14 4 4-4 4"></path></symbol><symbol id="i-pin" viewBox="0 0 24 24"><line x1="12" x2="12" y1="17" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"></path></symbol><symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></symbol><symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></symbol><symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></symbol><symbol id="i-undo-2" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"></path></symbol><symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></symbol><symbol id="i-table" viewBox="0 0 24 24"><path d="M12 3v18"></path><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M3 9h18"></path><path d="M3 15h18"></path></symbol><symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"></path></symbol><symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><line x1="21" x2="14" y1="4" y2="4"></line><line x1="10" x2="3" y1="4" y2="4"></line><line x1="21" x2="12" y1="12" y2="12"></line><line x1="8" x2="3" y1="12" y2="12"></line><line x1="21" x2="16" y1="20" y2="20"></line><line x1="12" x2="3" y1="20" y2="20"></line><line x1="14" x2="14" y1="2" y2="6"></line><line x1="8" x2="8" y1="10" y2="14"></line><line x1="16" x2="16" y1="18" y2="22"></line></symbol><symbol id="i-user-check" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><polyline points="16 11 18 13 22 9"></polyline></symbol><symbol id="i-user-x" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="17" x2="22" y1="8" y2="13"></line><line x1="22" x2="17" y1="8" y2="13"></line></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" x2="4" y1="22" y2="15"></line></symbol><symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2"></line><line x1="12" x2="15" y1="14" y2="11"></line><circle cx="12" cy="14" r="8"></circle></symbol><symbol id="i-printer" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect width="12" height="8" x="6" y="14"></rect></symbol><symbol id="i-share-2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"></line><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"></line></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></symbol><symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></symbol><symbol id="i-play" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect width="4" height="16" x="6" y="4"></rect><rect width="4" height="16" x="14" y="4"></rect></symbol><symbol id="i-scale" viewBox="0 0 24 24"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path><path d="M7 21h10"></path><path d="M12 3v18"></path><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"></path></symbol><symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"></circle><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"></path></symbol><symbol id="i-medal" viewBox="0 0 24 24"><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"></path><path d="M11 12 5.12 2.2"></path><path d="m13 12 5.88-9.8"></path><path d="M8 7h8"></path><circle cx="12" cy="17" r="5"></circle><path d="M12 18v-2h-.5"></path></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></symbol><symbol id="i-rocket" viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"></path><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"></path><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"></path></symbol><symbol id="i-app-window" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M10 4v4"></path><path d="M2 8h20"></path><path d="M6 4v4"></path></symbol><symbol id="i-grid-2x2" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M3 12h18"></path><path d="M12 3v18"></path></symbol><symbol id="i-layout-panel-left" viewBox="0 0 24 24"><rect width="7" height="18" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="14" rx="1"></rect></symbol><symbol id="i-banknote" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path></symbol><symbol id="i-russian-ruble" viewBox="0 0 24 24"><path d="M6 11h8a4 4 0 0 0 0-8H9v18"></path><path d="M6 15h8"></path></symbol><symbol id="i-pie-chart" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></symbol><symbol id="i-line-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></symbol><symbol id="i-credit-card" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></symbol><symbol id="i-contact" viewBox="0 0 24 24"><path d="M17 18a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><circle cx="12" cy="10" r="2"></circle><line x1="8" x2="8" y1="2" y2="4"></line><line x1="16" x2="16" y1="2" y2="4"></line></symbol><symbol id="i-book-text" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path><path d="M8 7h6"></path><path d="M8 11h8"></path></symbol><symbol id="i-logo" viewBox="0 0 200 232"><g transform="translate(0,232) scale(0.1,-0.1)" fill="currentColor" stroke="none"><path d="M1759 2232 c11 -22 11 -33 -1 -55 -21 -40 -90 -37 -104 5 -22 70 71 114 105 50z m100 -116 c44 -46 31 -111 -27 -140 -35 -17 -86 -4 -107 28 -15 22 -16 22 -237 22 l-223 -1 -99 -102 -99 -103 -427 0 -427 0 2 -34 c1 -19 12 -47 24 -62 l22 -28 442 0 c284 -1 445 3 449 9 5 7 8 7 8 0 0 -6 35 -9 87 -8 l87 1 57 -59 57 -59 90 0 c65 0 93 4 101 14 15 18 56 14 80 -8 20 -18 20 -58 -1 -83 -14 -18 -63 -16 -78 2 -10 12 -36 15 -114 15 l-103 0 -57 60 -58 60 -494 0 c-272 0 -494 -3 -494 -8 0 -4 11 -29 25 -55 20 -36 25 -60 24 -102 -2 -46 2 -60 21 -80 l23 -25 608 -2 c334 -2 605 0 603 3 -6 10 41 49 65 54 85 16 142 -95 77 -152 -39 -33 -87 -31 -123 7 l-28 30 -572 0 c-315 0 -573 -4 -573 -8 0 -5 13 -27 29 -49 16 -22 37 -55 46 -74 10 -19 27 -44 38 -56 l20 -23 453 0 c400 0 453 2 465 16 16 19 66 12 84 -13 16 -22 9 -64 -12 -80 -23 -17 -58 -16 -73 2 -10 13 -51 15 -251 15 l-238 0 77 -75 77 -74 109 -1 c106 0 109 1 143 30 37 33 61 37 102 16 54 -29 62 -102 15 -143 -39 -35 -116 -24 -129 19 -6 16 -19 18 -134 18 l-129 0 -108 105 -109 105 -142 0 -142 0 39 -53 c22 -29 58 -63 79 -75 42 -24 74 -78 69 -115 -4 -32 -44 -34 -77 -4 -37 34 -110 52 -153 38 -36 -12 -34 -4 -39 -136 -1 -27 3 -62 9 -77 l12 -28 269 0 c251 0 271 1 283 18 21 30 57 44 93 38 42 -8 66 -36 70 -82 3 -30 -2 -42 -25 -65 -39 -39 -82 -39 -122 1 l-30 30 -235 0 -236 0 27 -27 c15 -14 34 -41 42 -59 10 -21 21 -31 30 -27 30 11 61 -7 85 -52 23 -42 26 -45 66 -45 33 0 48 6 71 30 59 58 147 23 147 -59 0 -50 -26 -79 -78 -88 -31 -5 -40 -1 -67 26 -25 25 -40 31 -73 31 -23 0 -51 -7 -61 -15 -28 -21 -62 -18 -80 6 -18 27 -96 34 -97 9 0 -8 -1 -39 -2 -68 l-2 -52 191 0 c158 0 194 3 204 15 17 21 56 19 80 -5 23 -23 24 -29 11 -63 -12 -32 -55 -43 -87 -22 -19 12 -62 15 -243 15 -238 0 -235 -1 -224 56 5 28 11 97 12 142 2 42 31 58 100 55 35 -1 70 -8 77 -14 16 -13 18 -5 4 21 -7 12 -20 18 -40 18 -29 -1 -70 25 -70 45 0 16 -50 77 -63 77 -50 0 -118 136 -110 222 2 24 5 63 7 88 3 25 5 46 5 48 1 1 0 3 -1 5 -6 6 27 35 35 30 4 -2 7 0 7 4 0 10 25 14 86 17 l41 1 -45 59 c-25 32 -65 79 -89 104 -24 25 -55 66 -69 91 -48 88 -93 153 -127 185 -47 43 -59 69 -58 132 0 40 -7 68 -30 114 -17 34 -37 64 -45 67 -24 9 -83 93 -77 109 10 27 -14 43 -47 31 -22 -8 -32 -8 -44 2 -20 17 -21 40 -1 47 8 4 15 12 15 20 0 8 3 15 8 16 4 0 220 2 480 3 l474 2 101 105 102 105 233 -1 c218 -1 234 0 244 17 12 24 63 45 93 39 13 -2 33 -14 44 -26z m-103 -182 c13 -20 14 -27 2 -51 -20 -43 -90 -44 -103 -2 -23 72 61 116 101 53z m163 -29 c55 -54 14 -145 -65 -145 -90 0 -117 122 -37 164 35 18 72 11 102 -19z m-73 -181 c23 -34 0 -78 -42 -82 -41 -4 -66 21 -62 62 5 55 73 68 104 20z m-605 -1485 c15 -15 19 -28 14 -47 -12 -52 -60 -67 -95 -32 -24 24 -25 48 -4 78 19 28 58 28 85 1z"/> <path d="M1783 2083 c-18 -6 -16 -50 2 -57 14 -5 45 18 45 34 0 13 -32 28 -47 23z"/> <path d="M1692 1361 c-20 -12 -10 -46 14 -49 25 -4 40 24 23 44 -13 16 -19 17 -37 5z"/> <path d="M1474 875 c-9 -23 3 -45 25 -45 24 0 39 39 20 51 -21 13 -39 11 -45 -6z"/> <path d="M1204 575 c-9 -23 3 -45 25 -45 24 0 39 39 20 51 -21 13 -39 11 -45 -6z"/> <path d="M1024 305 c-8 -20 2 -45 18 -45 26 0 40 17 33 39 -7 24 -43 29 -51 6z"/> <path d="M1843 1873 c-21 -8 -15 -50 7 -56 18 -5 40 16 40 37 0 10 -35 23 -47 19z"/></g></symbol></svg>
+<div data-screen-id="login">
+  <div class="login">
+    <section class="login-brand">
+      <div class="lb-top"><svg class="ic lb-logo" aria-label="ЦРЦТ"><use href="#i-logo"></use></svg><span class="lb-org">ЦРЦТ</span></div>
+      <div class="lb-body">
+        <div class="lb-txt">
+          <h1>Личный кабинет работника</h1>
+          <p>Единая платформа для управления персоналом, отпусками и документами</p>
+          <ul class="lb-feats">
+            <li><span class="lb-fi"><svg class="ic" aria-hidden="true"><use href="#i-plane"></use></svg></span><div><b>Отпуска и заявления</b><small>Подача и согласование в пару кликов</small></div></li>
+            <li><span class="lb-fi"><svg class="ic" aria-hidden="true"><use href="#i-users"></use></svg></span><div><b>Работники и отделы</b><small>Структура организации и коллеги</small></div></li>
+            <li><span class="lb-fi"><svg class="ic" aria-hidden="true"><use href="#i-book-marked"></use></svg></span><div><b>База знаний</b><small>Инструкции и документы под рукой</small></div></li>
+          </ul>
+        </div>
+        <div class="hero" aria-hidden="true">
+          <div class="hero-b"></div>
+          <div class="hero-a">
+            <div class="ha-top"><span class="ha-av">ДВ</span><b>Волков Дмитрий</b><span class="ha-st">Согласовано</span></div>
+            <div class="ha-sub">Ежегодный отпуск · 10–23 августа</div>
+            <div class="ha-bar"><span></span></div>
+            <div class="ha-foot"><span>Использовано <b>14 дней</b></span><span>из 28 годовых</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="login-form">
+      <form class="card login-card" data-login-form>
+        <h2 class="login-t">Вход в кабинет</h2>
+        <label class="f-label" for="login-email">Email</label>
+        <div class="inp"><svg class="ic" aria-hidden="true"><use href="#i-mail"></use></svg><input id="login-email" data-login-email type="email" placeholder="ivanov@example.com" autocomplete="username"></div>
+        <label class="f-label" for="login-pass">Пароль</label>
+        <div class="inp"><svg class="ic" aria-hidden="true"><use href="#i-lock"></use></svg><input id="login-pass" data-login-pass type="password" placeholder="••••••••" autocomplete="current-password"><button type="button" class="in-btn" data-pass-toggle aria-label="Показать пароль"><svg class="ic" aria-hidden="true"><use href="#i-eye"></use></svg></button></div>
+        <button type="submit" class="btn btn-primary btn-block" data-go="dashboard"><svg class="ic" aria-hidden="true"><use href="#i-log-in"></use></svg>Войти</button>
+        <button type="button" class="btn btn-secondary btn-block" data-go="dashboard"><svg class="ic" aria-hidden="true"><use href="#i-key"></use></svg>Войти через Keycloak</button>
+        <div class="demo">
+          <div class="demo-h"><svg class="ic" aria-hidden="true"><use href="#i-users-round"></use></svg><b>Демо-доступ</b><small>войдите под готовой ролью</small></div>
+          <div class="demo-grid">
+            <button type="button" class="btn btn-sm btn-secondary" data-go="dashboard">Начальник</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-go="dashboard">Работник</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-go="dashboard">HR</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-go="dashboard">Администратор</button>
+          </div>
+        </div>
+      </form>
+      <p class="copy">© 2026 ЦРЦТ</p>
+    </section>
+  </div>
+</div>
+
+<div data-shell>
+  <div class="rail-col">
+    <aside class="rail" aria-label="Навигация">
+      <button type="button" class="rail-logo" data-go="dashboard" aria-label="Кабинет работника, на главную"><svg class="ic" aria-hidden="true"><use href="#i-logo"></use></svg></button>
+      <div class="rail-mid">
+        <div class="zone">
+          <button type="button" class="rail-btn" data-zone="home" data-go="dashboard" data-tip="Главная" aria-label="Главная"><svg class="ic" aria-hidden="true"><use href="#i-layout-dashboard"></use></svg><span class="rb-label">Главная</span></button>
+        </div>
+        <div class="zone" data-zone="my">
+          <button type="button" class="rail-btn" aria-haspopup="true" aria-expanded="false" aria-controls="fly-my" aria-label="Мои дела"><svg class="ic" aria-hidden="true"><use href="#i-inbox"></use></svg><span class="rb-label">Мои дела</span><span class="rb-badge num" aria-label="1 заявление на согласовании">1</span></button>
+          <div class="fly" id="fly-my" data-zone-name="Мои дела" style="top:104px">
+            <div class="fly-h"><span class="fi"><svg class="ic" aria-hidden="true"><use href="#i-inbox"></use></svg></span><div><div class="fly-t">Мои дела</div><div class="fly-s">Отпуск, заявления, опросы и табель</div></div></div>
+            <button type="button" class="nv" data-nav="my:vacation" data-name="Отпуск" data-go="vacation"><svg class="ic" aria-hidden="true"><use href="#i-plane"></use></svg><span class="nv-txt"><b>Отпуск</b><small>Заявления, баланс и согласования</small></span><span class="nv-b num">1</span></button>
+            <button type="button" class="nv" data-nav="my:requests" data-name="Заявления"><svg class="ic" aria-hidden="true"><use href="#i-file-text"></use></svg><span class="nv-txt"><b>Заявления</b><small>Отгулы, справки и другие заявления</small></span></button>
+            <button type="button" class="nv" data-nav="my:surveys" data-name="Мои опросы"><svg class="ic" aria-hidden="true"><use href="#i-clipboard-list"></use></svg><span class="nv-txt"><b>Мои опросы</b><small>Опросы, которые ждут вашего ответа</small></span><span class="nv-b num">1</span></button>
+            <button type="button" class="nv" data-nav="my:timesheet" data-name="Табель"><svg class="ic" aria-hidden="true"><use href="#i-calendar-check"></use></svg><span class="nv-txt"><b>Табель</b><small>Учёт времени по форме Т-13</small></span></button>
+          </div>
+        </div>
+        <div class="zone" data-zone="people">
+          <button type="button" class="rail-btn" aria-haspopup="true" aria-expanded="false" aria-controls="fly-people" aria-label="Коллеги"><svg class="ic" aria-hidden="true"><use href="#i-users-round"></use></svg><span class="rb-label">Коллеги</span></button>
+          <div class="fly" id="fly-people" data-zone-name="Коллеги" style="top:152px">
+            <div class="fly-h"><span class="fi"><svg class="ic" aria-hidden="true"><use href="#i-users-round"></use></svg></span><div><div class="fly-t">Коллеги</div><div class="fly-s">Работники, отделы и база знаний</div></div></div>
+            <button type="button" class="nv" data-nav="people:employees" data-name="Работники" data-go="employees"><svg class="ic" aria-hidden="true"><use href="#i-users"></use></svg><span class="nv-txt"><b>Работники</b><small>Профили работников и оргструктура</small></span></button>
+            <button type="button" class="nv" data-nav="people:departments" data-name="Отделы"><svg class="ic" aria-hidden="true"><use href="#i-building-2"></use></svg><span class="nv-txt"><b>Отделы</b><small>Состав отделов и руководители</small></span></button>
+            <button type="button" class="nv" data-nav="people:hierarchy" data-name="Иерархия"><svg class="ic" aria-hidden="true"><use href="#i-network"></use></svg><span class="nv-txt"><b>Иерархия</b><small>Организационная структура компании</small></span></button>
+            <button type="button" class="nv" data-nav="people:knowledge" data-name="База знаний"><svg class="ic" aria-hidden="true"><use href="#i-book-marked"></use></svg><span class="nv-txt"><b>База знаний</b><small>Инструкции, регламенты и документы</small></span></button>
+          </div>
+        </div>
+        <div class="zone" data-zone="work">
+          <button type="button" class="rail-btn" aria-haspopup="true" aria-expanded="false" aria-controls="fly-work" aria-label="Работа"><svg class="ic" aria-hidden="true"><use href="#i-briefcase"></use></svg><span class="rb-label">Работа</span></button>
+          <div class="fly" id="fly-work" data-zone-name="Работа" style="top:200px">
+            <div class="fly-h"><span class="fi"><svg class="ic" aria-hidden="true"><use href="#i-briefcase"></use></svg></span><div><div class="fly-t">Работа</div><div class="fly-s">Проекты, календарь и инвентаризация</div></div></div>
+            <button type="button" class="nv" data-nav="work:projects" data-name="Проекты"><svg class="ic" aria-hidden="true"><use href="#i-folder-kanban"></use></svg><span class="nv-txt"><b>Проекты</b><small>Проекты компании и ваши задачи в них</small></span><span class="nv-b num">3</span></button>
+            <button type="button" class="nv" data-nav="work:calendar" data-name="Календарь"><svg class="ic" aria-hidden="true"><use href="#i-calendar"></use></svg><span class="nv-txt"><b>Календарь</b><small>События, отпуска и дедлайны</small></span></button>
+            <button type="button" class="nv" data-nav="work:inventory" data-name="Инвентаризация"><svg class="ic" aria-hidden="true"><use href="#i-boxes"></use></svg><span class="nv-txt"><b>Инвентаризация</b><small>Каталог имущества и мои выдачи</small></span></button>
+          </div>
+        </div>
+        <div class="zone" data-zone="manage" data-top="72">
+          <button type="button" class="rail-btn" aria-haspopup="true" aria-expanded="false" aria-controls="fly-manage" aria-label="Управление"><svg class="ic" aria-hidden="true"><use href="#i-shield-check"></use></svg><span class="rb-label">Управление</span></button>
+          <div class="fly fly-2" id="fly-manage" data-zone-name="Управление" style="top:72px">
+            <div class="fly-h"><span class="fi"><svg class="ic" aria-hidden="true"><use href="#i-shield-check"></use></svg></span><div><div class="fly-t">Управление</div><div class="fly-s">HR и администрирование организации</div></div></div>
+            <div class="fly-cols">
+              <div class="fly-col" data-group="HR">
+                <div class="fly-g">HR</div>
+                <button type="button" class="nv" data-nav="manage:surveys" data-name="Опросы"><svg class="ic" aria-hidden="true"><use href="#i-list-checks"></use></svg><span class="nv-txt"><b>Опросы</b><small>Опросы от HR и аналитика ответов</small></span></button>
+                <button type="button" class="nv" data-nav="manage:mailing" data-name="Рассылка"><svg class="ic" aria-hidden="true"><use href="#i-send"></use></svg><span class="nv-txt"><b>Рассылка</b><small>Уведомления и рассылки от HR</small></span></button>
+                <button type="button" class="nv" data-nav="manage:onboarding" data-name="Онбординг"><svg class="ic" aria-hidden="true"><use href="#i-user-plus"></use></svg><span class="nv-txt"><b>Онбординг</b><small>Адаптация новых работников</small></span></button>
+                <button type="button" class="nv" data-nav="manage:timesheet" data-name="Табель"><svg class="ic" aria-hidden="true"><use href="#i-calendar-days"></use></svg><span class="nv-txt"><b>Табель</b><small>Учёт времени по форме Т-13</small></span></button>
+                <button type="button" class="nv" data-nav="manage:vacations" data-name="Отпуска"><svg class="ic" aria-hidden="true"><use href="#i-plane-takeoff"></use></svg><span class="nv-txt"><b>Отпуска</b><small>Графики отпусков работников</small></span></button>
+                <button type="button" class="nv" data-nav="manage:reports" data-name="Отчёты"><svg class="ic" aria-hidden="true"><use href="#i-bar-chart-3"></use></svg><span class="nv-txt"><b>Отчёты</b><small>Сводки по отпускам и табелю</small></span></button>
+                <button type="button" class="nv" data-nav="manage:templates" data-name="Шаблоны документов"><svg class="ic" aria-hidden="true"><use href="#i-files"></use></svg><span class="nv-txt"><b>Шаблоны документов</b><small>Типовые документы и соглашения</small></span></button>
+                <div class="fly-card">
+                  <div class="fc-row"><b class="num" data-pending-count>4</b><span>заявления подчинённых ждут согласования</span></div>
+                  <div class="fc-row"><b class="num">1</b><span>опрос ждёт вашего ответа</span></div>
+                  <button type="button" class="btn btn-sm btn-primary" data-go="vacation" data-tab-go="approval"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>Перейти к согласованию</button>
+                </div>
+              </div>
+              <div class="fly-col" data-group="Справочники">
+                <div class="fly-g"><svg class="ic" aria-hidden="true"><use href="#i-briefcase"></use></svg>Справочники</div>
+                <button type="button" class="nv-c" data-nav="manage:dict-staff" data-name="Сотрудники"><svg class="ic" aria-hidden="true"><use href="#i-user-cog"></use></svg><span>Сотрудники</span></button>
+                <button type="button" class="nv-c" data-nav="manage:dict-org" data-name="Учреждение"><svg class="ic" aria-hidden="true"><use href="#i-building"></use></svg><span>Учреждение</span></button>
+                <button type="button" class="nv-c" data-nav="manage:dict-departments" data-name="Отделы"><svg class="ic" aria-hidden="true"><use href="#i-building-2"></use></svg><span>Отделы</span></button>
+                <button type="button" class="nv-c" data-nav="manage:dict-positions" data-name="Должности"><svg class="ic" aria-hidden="true"><use href="#i-badge-check"></use></svg><span>Должности</span></button>
+                <button type="button" class="nv-c" data-nav="manage:dict-vacation-types" data-name="Типы отпусков"><svg class="ic" aria-hidden="true"><use href="#i-palmtree"></use></svg><span>Типы отпусков</span></button>
+                <button type="button" class="nv-c" data-nav="manage:dict-tags" data-name="Теги"><svg class="ic" aria-hidden="true"><use href="#i-tag"></use></svg><span>Теги</span></button>
+                <div class="fly-g" data-group="Администрирование"><svg class="ic" aria-hidden="true"><use href="#i-settings-2"></use></svg>Администрирование</div>
+                <button type="button" class="nv-c" data-nav="manage:roles" data-name="Роли и доступ"><svg class="ic" aria-hidden="true"><use href="#i-key"></use></svg><span>Роли и доступ</span></button>
+                <div class="sub" data-group="Администрирование">
+                  <button type="button" data-name="Роли и доступы">Роли и доступы</button>
+                  <button type="button" data-name="Роли по должности">Роли по должности</button>
+                </div>
+                <button type="button" class="nv-c" data-nav="manage:organization" data-name="Организация"><svg class="ic" aria-hidden="true"><use href="#i-building-2"></use></svg><span>Организация</span></button>
+                <div class="sub" data-group="Администрирование">
+                  <button type="button" data-name="Отделы">Отделы</button>
+                  <button type="button" data-name="Учреждения">Учреждения</button>
+                  <button type="button" data-name="Иерархия">Иерархия</button>
+                </div>
+                <button type="button" class="nv-c" data-nav="manage:modules" data-name="Модули"><svg class="ic" aria-hidden="true"><use href="#i-puzzle"></use></svg><span>Модули</span></button>
+                <button type="button" class="nv-c" data-nav="manage:system" data-name="Настройки системы"><svg class="ic" aria-hidden="true"><use href="#i-sliders-horizontal"></use></svg><span>Настройки системы</span></button>
+                <div class="sub" data-group="Администрирование">
+                  <button type="button" data-name="Общие">Общие</button>
+                  <button type="button" data-name="Уведомления">Уведомления</button>
+                </div>
+                <button type="button" class="nv-c" data-nav="manage:security" data-name="Безопасность"><svg class="ic" aria-hidden="true"><use href="#i-shield"></use></svg><span>Безопасность</span></button>
+                <button type="button" class="nv-c" data-nav="manage:diagnostics" data-name="Диагностика"><svg class="ic" aria-hidden="true"><use href="#i-activity"></use></svg><span>Диагностика</span></button>
+                <div class="sub" data-group="Администрирование">
+                  <button type="button" data-name="Сейчас на сайте">Сейчас на сайте</button>
+                  <button type="button" data-name="Аудит">Аудит</button>
+                  <button type="button" data-name="Ошибки">Ошибки</button>
+                  <button type="button" data-name="Баг-репорты">Баг-репорты</button>
+                  <button type="button" data-name="Система">Система</button>
+                  <button type="button" data-name="Тестовые данные">Тестовые данные</button>
+                </div>
+                <button type="button" class="nv-c" data-nav="manage:themes" data-name="Темы"><svg class="ic" aria-hidden="true"><use href="#i-palette"></use></svg><span>Темы</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="rail-bot">
+        <button type="button" class="rail-btn" data-tip="Настройки" aria-label="Настройки"><svg class="ic" aria-hidden="true"><use href="#i-settings"></use></svg><span class="rb-label">Настройки</span></button>
+        <div class="pop">
+          <button type="button" class="rail-btn rail-av" data-pop="pop-user-rail" aria-haspopup="true" aria-expanded="false" aria-label="Меню пользователя"><span class="av av-32">ДВ</span></button>
+          <div class="menu" id="pop-user-rail">
+            <div class="menu-h">Волков Дмитрий Сергеевич</div>
+            <button type="button" class="mi" data-go="profile"><svg class="ic" aria-hidden="true"><use href="#i-user"></use></svg>Профиль</button>
+            <button type="button" class="mi"><svg class="ic" aria-hidden="true"><use href="#i-settings"></use></svg>Настройки</button>
+            <div class="menu-sep"></div>
+            <button type="button" class="mi mi-out" data-go="login"><svg class="ic" aria-hidden="true"><use href="#i-log-out"></use></svg>Выйти</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="main">
+    <header class="top">
+      <div class="top-in">
+        <button type="button" class="btn-icon hamb" data-drawer aria-label="Открыть меню"><svg class="ic" aria-hidden="true"><use href="#i-menu"></use></svg></button>
+        <nav class="crumbs" aria-label="Хлебные крошки">
+          <span data-crumb="dashboard"><span class="crumb-zone">Главная</span><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"></use></svg><span class="crumb-cur">Дашборд</span></span>
+          <span data-crumb="vacation"><span class="crumb-zone">Мои дела</span><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"></use></svg><span class="crumb-cur">Отпуск</span></span>
+          <span data-crumb="employees"><span class="crumb-zone">Коллеги</span><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"></use></svg><span class="crumb-cur">Работники</span></span>
+          <span data-crumb="profile"><span class="crumb-zone">Коллеги</span><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"></use></svg><span class="crumb-cur">Работники</span></span>
+        </nav>
+        <button type="button" class="search" data-palette-open aria-label="Поиск и переходы">
+          <svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg><span class="search-txt">Поиск по кабинету</span><span class="kbd">Ctrl K</span>
+        </button>
+        <div class="top-right">
+          <div class="pop">
+            <button type="button" class="org" data-pop="pop-org" aria-haspopup="true" aria-expanded="false" aria-label="Организация: ЦРЦТ"><svg class="ic" aria-hidden="true"><use href="#i-building-2"></use></svg>ЦРЦТ<svg class="ic org-chev" aria-hidden="true"><use href="#i-chevron-down"></use></svg></button>
+            <div class="menu menu-l" id="pop-org">
+              <div class="menu-h">Организация</div>
+              <button type="button" class="mi mo" aria-checked="true"><svg class="ic" aria-hidden="true"><use href="#i-building-2"></use></svg>ЦРЦТ</button>
+            </div>
+          </div>
+          <div class="pop">
+            <button type="button" class="btn-icon" data-pop="pop-bell" aria-haspopup="true" aria-expanded="false" aria-label="Уведомления, 3 непрочитанных"><svg class="ic" aria-hidden="true"><use href="#i-bell"></use></svg><span class="ibadge num">3</span></button>
+            <div class="menu" id="pop-bell" style="min-width:340px">
+              <div class="menu-h">Уведомления · 3 новых</div>
+              <button type="button" class="mi"><svg class="ic" aria-hidden="true"><use href="#i-hourglass"></use></svg><span><b>Кузнецов Алексей подал заявление на отгул</b><small>29 декабря · 1 день · подано 21 декабря</small></span></button>
+              <button type="button" class="mi"><svg class="ic" aria-hidden="true"><use href="#i-megaphone"></use></svg><span><b>HR: с 1 января меняется график работы офисов</b><small>Объявление для всех работников</small></span></button>
+              <button type="button" class="mi"><svg class="ic" aria-hidden="true"><use href="#i-clipboard-list"></use></svg><span><b>Новый опрос ждёт вашего ответа</b><small>Опубликован HR-отделом</small></span></button>
+              <div class="menu-f"><button type="button" class="link">Отметить прочитанными</button><button type="button" class="link" data-go="dashboard">Все уведомления<svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div>
+            </div>
+          </div>
+          <button type="button" class="btn-icon" data-mode="dark" aria-label="Включить тёмную тему" title="Тёмная тема"><svg class="ic" aria-hidden="true"><use href="#i-moon"></use></svg></button>
+          <button type="button" class="btn-icon" data-mode="light" aria-label="Включить светлую тему" title="Светлая тема"><svg class="ic" aria-hidden="true"><use href="#i-sun"></use></svg></button>
+          <span class="top-sep"></span>
+          <div class="pop">
+            <button type="button" class="user" data-pop="pop-user-top" aria-haspopup="true" aria-expanded="false" aria-label="Меню пользователя">
+              <span class="av av-32">ДВ</span><span class="user-txt"><b>Волков Дмитрий Сергеевич</b><small>Администратор</small></span><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+            </button>
+            <div class="menu" id="pop-user-top" style="min-width:260px">
+              <div class="menu-h">Волков Дмитрий Сергеевич<small style="display:block;font-weight:400">Руководитель отдела ИТ · Администратор</small></div>
+              <button type="button" class="mi" data-go="profile"><svg class="ic" aria-hidden="true"><use href="#i-user"></use></svg>Профиль</button>
+              <button type="button" class="mi"><svg class="ic" aria-hidden="true"><use href="#i-settings"></use></svg>Настройки</button>
+              <div class="menu-sep"></div>
+              <button type="button" class="mi mi-out" data-go="login"><svg class="ic" aria-hidden="true"><use href="#i-log-out"></use></svg>Выйти</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="page">
+      <div data-screen-id="dashboard">
+        <div class="wrap">
+          <div class="page-head">
+            <div><h1>Добрый день, Дмитрий</h1><p class="page-sub">Четверг, 24 декабря</p></div>
+            <div class="page-actions">
+              <button type="button" class="btn btn-primary" data-go="vacation"><svg class="ic" aria-hidden="true"><use href="#i-plane"></use></svg>Взять отпуск</button>
+              <button type="button" class="btn btn-secondary" data-go="vacation" data-tab-go="dayoff"><svg class="ic" aria-hidden="true"><use href="#i-clock"></use></svg>Отгул</button>
+            </div>
+          </div>
+          <div class="notice" role="region" aria-label="Объявление">
+            <span class="notice-ic"><svg class="ic" aria-hidden="true"><use href="#i-megaphone"></use></svg></span>
+            <p class="notice-txt"><span class="tag">HR</span><span>С 1 января 2027 года меняется график работы офисов</span></p>
+            <button type="button" class="link">Подробнее</button>
+            <button type="button" class="btn-icon btn-xs" data-dismiss aria-label="Скрыть объявление"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg></button>
+          </div>
+          <div class="kpis">
+            <article class="card kpi">
+              <div class="kpi-top"><span class="kpi-label">Дней отпуска</span><span class="kpi-ic t-primary"><svg class="ic" aria-hidden="true"><use href="#i-plane"></use></svg></span></div>
+              <div class="kpi-val"><span class="kpi-num num">14</span><span class="kpi-cap">доступно до конца года</span></div>
+              <div class="kpi-foot"><button type="button" class="link" data-go="vacation">Баланс дней<svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div>
+            </article>
+            <article class="card kpi">
+              <div class="kpi-top"><span class="kpi-label">Ждёт согласования</span><span class="kpi-ic t-warn"><svg class="ic" aria-hidden="true"><use href="#i-hourglass"></use></svg></span></div>
+              <div class="kpi-val"><span class="kpi-num num" data-pending-count>4</span><span class="kpi-cap">заявления подчинённых</span></div>
+              <div class="kpi-foot"><span class="stack" aria-hidden="true"><i data-dept="dev"></i><i data-dept="devops"></i><i data-dept="dev"></i><i data-dept="dev"></i></span><button type="button" class="link" data-go="vacation" data-tab-go="approval">Согласовать<svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div>
+            </article>
+            <article class="card kpi">
+              <div class="kpi-top"><span class="kpi-label">Опросов</span><span class="kpi-ic t-teal"><svg class="ic" aria-hidden="true"><use href="#i-clipboard-list"></use></svg></span></div>
+              <div class="kpi-val"><span class="kpi-num num">1</span><span class="kpi-cap">ждёт вашего ответа</span></div>
+              <div class="kpi-foot"><button type="button" class="link">Перейти к опросу<svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div>
+            </article>
+            <article class="card kpi">
+              <div class="kpi-top"><span class="kpi-label">Проектов</span><span class="kpi-ic t-primary"><svg class="ic" aria-hidden="true"><use href="#i-folder-kanban"></use></svg></span></div>
+              <div class="kpi-val"><span class="kpi-num num">3</span><span class="kpi-cap">в работе</span></div>
+              <div class="kpi-foot"><button type="button" class="link">Мои проекты<svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div>
+            </article>
+          </div>
+
+          <div class="dash-grid a">
+            <section class="card" aria-labelledby="t-apr">
+              <div class="card-h"><h2 class="card-t" id="t-apr">Требует согласования<span class="count num" data-pending-count>4</span></h2><button type="button" class="link" data-go="vacation" data-tab-go="approval">Все заявления<svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div>
+              <ul class="apr-list">
+                <li class="apr" data-pending>
+                  <div class="apr-who"><span class="av" data-dept="dev">МО</span><div><div class="apr-name">Морозова Ольга</div><div class="apr-sub">подано 15 декабря</div></div></div>
+                  <div class="apr-what"><div class="apr-type">Ежегодный оплачиваемый отпуск</div><div class="apr-sub"><span class="num">11–24 января</span><span class="apr-d"><b class="num">14</b> дней</span></div></div>
+                  <div class="apr-act"><button type="button" class="btn btn-sm btn-primary" data-approve><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>Согласовать</button><button type="button" class="btn btn-sm btn-ghost btn-danger" data-reject>Отклонить</button></div>
+                </li>
+                <li class="apr" data-pending>
+                  <div class="apr-who"><span class="av" data-dept="devops">КА</span><div><div class="apr-name">Кузнецов Алексей</div><div class="apr-sub">подано 21 декабря</div></div></div>
+                  <div class="apr-what"><div class="apr-type">Отгул</div><div class="apr-sub"><span class="num">29 декабря</span><span class="apr-d"><b class="num">1</b> день</span></div></div>
+                  <div class="apr-act"><button type="button" class="btn btn-sm btn-primary" data-approve><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>Согласовать</button><button type="button" class="btn btn-sm btn-ghost btn-danger" data-reject>Отклонить</button></div>
+                </li>
+                <li class="apr" data-pending>
+                  <div class="apr-who"><span class="av" data-dept="dev">ИИ</span><div><div class="apr-name">Иванов Иван</div><div class="apr-sub">подано 22 декабря</div></div></div>
+                  <div class="apr-what"><div class="apr-type">Учебный отпуск</div><div class="apr-sub"><span class="num">18–30 января</span><span class="apr-d"><b class="num">13</b> дней</span><span class="attach"><svg class="ic" aria-hidden="true"><use href="#i-paperclip"></use></svg>справка приложена</span></div></div>
+                  <div class="apr-act"><button type="button" class="btn btn-sm btn-primary" data-approve><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>Согласовать</button><button type="button" class="btn btn-sm btn-ghost btn-danger" data-reject>Отклонить</button></div>
+                </li>
+                <li class="apr" data-pending>
+                  <div class="apr-who"><span class="av" data-dept="dev">ПП</span><div><div class="apr-name">Петров Пётр</div><div class="apr-sub">подано 19 декабря</div></div></div>
+                  <div class="apr-what"><div class="apr-type">Отпуск без сохранения заработной платы</div><div class="apr-sub"><span class="num">25 декабря – 8 января</span><span class="apr-d"><b class="num">15</b> дней</span></div></div>
+                  <div class="apr-act"><button type="button" class="btn btn-sm btn-primary" data-approve><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>Согласовать</button><button type="button" class="btn btn-sm btn-ghost btn-danger" data-reject>Отклонить</button></div>
+                </li>
+              </ul>
+              <div class="card-f"><span>Подано с 15 по 22 декабря</span><button type="button" class="link" data-go="vacation" data-tab-go="approval">Открыть согласование<svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div>
+            </section>
+
+            <section class="card" aria-labelledby="t-cal">
+              <div class="card-h"><h2 class="card-t" id="t-cal">Декабрь 2026</h2><div class="cal-nav"><button type="button" class="btn-icon btn-xs" aria-label="Предыдущий месяц"><svg class="ic" aria-hidden="true"><use href="#i-chevron-left"></use></svg></button><button type="button" class="btn-icon btn-xs" aria-label="Следующий месяц"><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button></div></div>
+              <div class="cal">
+                <div class="cal-legend"><i></i>Коллеги в отпуске 14–31 декабря</div>
+                <div class="cal-dow"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+                <div class="cal-grid">
+                  <span class="cal-d"></span><span class="cal-d num">1</span><span class="cal-d num">2</span><span class="cal-d num">3</span><span class="cal-d num">4</span><span class="cal-d we num">5</span><span class="cal-d we num">6</span>
+                  <span class="cal-d num">7</span><span class="cal-d num">8</span><span class="cal-d num">9</span><span class="cal-d num">10</span><span class="cal-d num">11</span><span class="cal-d we num">12</span><span class="cal-d we num">13</span>
+                  <span class="cal-d aw aw-f num">14</span><span class="cal-d aw num">15</span><span class="cal-d aw num">16</span><span class="cal-d aw num">17</span><span class="cal-d aw num">18</span><span class="cal-d aw we num">19</span><span class="cal-d aw we num">20</span>
+                  <span class="cal-d aw num">21</span><span class="cal-d aw num">22</span><span class="cal-d aw num">23</span><span class="cal-d aw td num"><span>24</span></span><span class="cal-d aw e1 num">25</span><span class="cal-d aw we num">26</span><span class="cal-d aw we num">27</span>
+                  <span class="cal-d aw e2 num">28</span><span class="cal-d aw num">29</span><span class="cal-d aw num">30</span><span class="cal-d aw aw-l e3 num">31</span><span class="cal-d"></span><span class="cal-d"></span><span class="cal-d"></span>
+                </div>
+              </div>
+              <ul class="cal-ev">
+                <li class="e1"><i></i><b class="num">25 декабря</b><span>Корпоратив</span></li>
+                <li class="e2"><i></i><b class="num">28 декабря</b><span>Сдача табеля за декабрь</span></li>
+                <li class="e3"><i></i><b class="num">31 декабря</b><span>Последний рабочий день года</span></li>
+              </ul>
+            </section>
+          </div>
+
+          <div class="dash-grid b">
+            <section class="card" aria-labelledby="t-mr">
+              <div class="card-h"><h2 class="card-t" id="t-mr">Мои заявления</h2><button type="button" class="link" data-go="vacation">Все заявления<svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div>
+              <div class="mr mr-h"><span>Тип</span><span>Период</span><span class="ta-r">Дней</span><span>Статус</span></div>
+              <div class="mr"><span class="mr-type"><svg class="ic" aria-hidden="true"><use href="#i-plane"></use></svg>Отпуск без сохранения заработной платы</span><span class="mr-per num">28–30 декабря</span><span class="mr-days"><b class="num">3</b> дня</span><span class="st st-warn mr-st"><i></i>На согласовании</span></div>
+              <div class="mr"><span class="mr-type"><svg class="ic" aria-hidden="true"><use href="#i-clock"></use></svg>Отгул</span><span class="mr-per num">4 декабря</span><span class="mr-days"><b class="num">1</b> день</span><span class="st st-ok mr-st"><i></i>Согласовано</span></div>
+              <div class="mr"><span class="mr-type"><svg class="ic" aria-hidden="true"><use href="#i-plane"></use></svg>Ежегодный оплачиваемый отпуск</span><span class="mr-per num">10–23 августа</span><span class="mr-days"><b class="num">14</b> дней</span><span class="st st-ok mr-st"><i></i>Согласовано</span></div>
+            </section>
+
+            <section class="card" aria-labelledby="t-away">
+              <div class="card-h"><h2 class="card-t" id="t-away">Сейчас в отпуске<span class="count num">5</span></h2><button type="button" class="link" data-go="employees">Все работники<svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div>
+              <ul class="r-list">
+                <li class="r"><span class="av av-32" data-dept="dev">МО</span><div class="r-txt"><b>Морозова Ольга Викторовна</b><small>Отдел разработки</small></div><span class="r-end">выйдет <b class="num">28 декабря</b></span></li>
+                <li class="r"><span class="av av-32" data-dept="qa">НЕ</span><div class="r-txt"><b>Никитина Екатерина Андреевна</b><small>Отдел QA</small></div><span class="r-end">выйдет <b class="num">28 декабря</b></span></li>
+                <li class="r"><span class="av av-32" data-dept="devops">ПО</span><div class="r-txt"><b>Павлов Артём Олегович</b><small>Отдел DevOps</small></div><span class="r-end">выйдет <b class="num">12 января</b></span></li>
+                <li class="r"><span class="av av-32" data-dept="support">СМ</span><div class="r-txt"><b>Сидоров Михаил Петрович</b><small>Отдел поддержки</small></div><span class="r-end">выйдет <b class="num">11 января</b></span></li>
+                <li class="r"><span class="av av-32" data-dept="design">СИ</span><div class="r-txt"><b>Соколов Илья Владимирович</b><small>Отдел дизайна</small></div><span class="r-end">выйдет <b class="num">11 января</b></span></li>
+              </ul>
+            </section>
+
+            <section class="card span-2" aria-labelledby="t-vid">
+              <div class="card-h"><div><h2 class="card-t" id="t-vid">Видеоинструкции</h2><p class="card-s">Короткие ролики о том, как работать в кабинете</p></div></div>
+              <div class="videos">
+                <article class="video">
+                  <div class="thumb" aria-hidden="true">
+                    <div class="mini"><div class="mini-h"></div><div class="mini-f" style="width:78%"></div><div class="mini-f" style="width:56%"></div><div class="mini-f" style="width:66%"></div><div class="mini-btns"><span class="mini-b"></span><span class="mini-o"></span></div></div>
+                    <span class="thumb-time num">2:40</span><span class="thumb-play"><svg class="ic"><use href="#i-play"></use></svg></span>
+                  </div>
+                  <div class="video-txt"><h3>Как подать заявление на отпуск</h3><div class="video-meta"><span class="num"><svg class="ic" aria-hidden="true"><use href="#i-clock"></use></svg>2:40</span><span>Для всех работников</span></div><button type="button" class="link">Смотреть<svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div>
+                </article>
+                <article class="video">
+                  <div class="thumb" aria-hidden="true">
+                    <div class="mini"><div class="mini-r"><i></i><span></span><b class="p"></b></div><div class="mini-r"><i></i><span></span><b></b></div><div class="mini-r"><i></i><span></span><b class="p"></b></div><div class="mini-r"><i></i><span></span><b></b></div></div>
+                    <span class="thumb-time num">3:15</span><span class="thumb-play"><svg class="ic"><use href="#i-play"></use></svg></span>
+                  </div>
+                  <div class="video-txt"><h3>Согласование отпусков руководителем</h3><div class="video-meta"><span class="num"><svg class="ic" aria-hidden="true"><use href="#i-clock"></use></svg>3:15</span><span>Для руководителей</span></div><button type="button" class="link">Смотреть<svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div>
+                </article>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <div data-screen-id="vacation">
+        <div class="wrap">
+          <div class="page-head">
+            <div><h1>Отпуск</h1><p class="page-sub">Заявления, баланс дней и согласования</p></div>
+            <div class="page-actions">
+              <button type="button" class="btn btn-primary" data-go="dashboard"><svg class="ic" aria-hidden="true"><use href="#i-plane"></use></svg>Взять отпуск</button>
+              <button type="button" class="btn btn-secondary"><svg class="ic" aria-hidden="true"><use href="#i-clock"></use></svg>Отгул</button>
+            </div>
+          </div>
+          <section class="card balance" aria-label="Баланс дней">
+            <div class="bal">
+              <span class="bal-label"><svg class="ic" aria-hidden="true"><use href="#i-plane"></use></svg>Доступно</span>
+              <div class="bal-val"><span class="bal-num num">14</span><span class="bal-cap">дней из 28 годовых</span></div>
+              <div class="bar"><span class="w50"></span></div>
+              <div class="bal-legend"><span><i></i>Использовано <b class="num">14</b></span><span><i></i>Осталось <b class="num">14</b></span></div>
+            </div>
+            <div class="bal">
+              <span class="bal-label"><svg class="ic" aria-hidden="true"><use href="#i-clock"></use></svg>Отгулы</span>
+              <div class="bal-val"><span class="bal-num num">2</span><span class="bal-cap">дня</span></div>
+              <div class="bal-note">Доступно в 2026 году</div>
+            </div>
+            <div class="bal">
+              <span class="bal-label"><svg class="ic" aria-hidden="true"><use href="#i-hourglass"></use></svg>На согласовании</span>
+              <div class="bal-val"><span class="bal-num num">1</span><span class="bal-cap">заявление</span></div>
+              <div class="bal-note"><span class="st st-warn"><i></i>28–30 декабря · 3 дня</span></div>
+            </div>
+          </section>
+
+          <section class="card" data-vac-table data-tab="leave">
+            <div class="tabs" role="tablist" aria-label="Разделы отпусков">
+              <button type="button" class="tab on" role="tab" aria-selected="true" data-tab="leave">Отпуск</button>
+              <button type="button" class="tab" role="tab" aria-selected="false" data-tab="approval">Согласование<span class="tab-b num" data-pending-count>4</span></button>
+              <button type="button" class="tab" role="tab" aria-selected="false" data-tab="cross">Пересечения</button>
+              <button type="button" class="tab" role="tab" aria-selected="false" data-tab="dayoff">Отгулы</button>
+              <button type="button" class="tab" role="tab" aria-selected="false" data-tab="requests">Заявления</button>
+              <button type="button" class="tab" role="tab" aria-selected="false" data-tab="history">История</button>
+            </div>
+            <div class="filters">
+              <div class="pop">
+                <button type="button" class="sel" data-pop="f-period" data-f="period" data-value="2026" aria-haspopup="listbox" aria-expanded="false"><span data-label>2026</span><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></button>
+                <div class="menu menu-l" id="f-period" role="listbox" data-opt-group style="min-width:160px">
+                  <button type="button" class="mi mo" role="option" aria-checked="true" data-val="2026">2026</button>
+                  <button type="button" class="mi mo" role="option" aria-checked="false" data-val="2025">2025</button>
+                  <button type="button" class="mi mo" role="option" aria-checked="false" data-val="all">Все годы</button>
+                </div>
+              </div>
+              <div class="pop">
+                <button type="button" class="sel" data-pop="f-type" data-f="type" data-value="all" aria-haspopup="listbox" aria-expanded="false"><span data-label>Все типы</span><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></button>
+                <div class="menu menu-l" id="f-type" role="listbox" data-opt-group style="min-width:300px">
+                  <button type="button" class="mi mo" role="option" aria-checked="true" data-val="all">Все типы</button>
+                  <button type="button" class="mi mo" role="option" aria-checked="false" data-val="annual">Ежегодный оплачиваемый отпуск</button>
+                  <button type="button" class="mi mo" role="option" aria-checked="false" data-val="unpaid">Отпуск без сохранения заработной платы</button>
+                  <button type="button" class="mi mo" role="option" aria-checked="false" data-val="dayoff">Отгул</button>
+                  <button type="button" class="mi mo" role="option" aria-checked="false" data-val="transfer">Перенос отпуска</button>
+                </div>
+              </div>
+              <div class="pop">
+                <button type="button" class="sel" data-pop="f-status" data-f="status" data-value="all" aria-haspopup="listbox" aria-expanded="false"><span data-label>Все статусы</span><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></button>
+                <div class="menu menu-l" id="f-status" role="listbox" data-opt-group style="min-width:200px">
+                  <button type="button" class="mi mo" role="option" aria-checked="true" data-val="all">Все статусы</button>
+                  <button type="button" class="mi mo" role="option" aria-checked="false" data-val="pending">На согласовании</button>
+                  <button type="button" class="mi mo" role="option" aria-checked="false" data-val="approved">Согласовано</button>
+                  <button type="button" class="mi mo" role="option" aria-checked="false" data-val="rejected">Отклонено</button>
+                  <button type="button" class="mi mo" role="option" aria-checked="false" data-val="cancelled">Отменено</button>
+                </div>
+              </div>
+              <label class="inp"><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg><input type="search" placeholder="Поиск по заявлениям" aria-label="Поиск по заявлениям"></label>
+              <span class="spacer"></span>
+              <button type="button" class="btn btn-ghost btn-sm" data-reset-filters><svg class="ic" aria-hidden="true"><use href="#i-filter"></use></svg>Сбросить</button>
+            </div>
+            <div class="tbl-title"><h2 data-vac-title>Мои заявления</h2><span class="count num" data-count>5</span></div>
+            <div class="tbl-wrap">
+              <table class="tbl" data-body="main">
+                <thead><tr><th>Тип</th><th>Период</th><th class="ta-r">Дней</th><th>Статус</th><th>Подано</th><th>Согласовал</th><th class="ta-c"><span class="vis0">Действия</span></th></tr></thead>
+                <tbody>
+                  <tr data-type="unpaid" data-status="pending"><td><span class="cell-type"><svg class="ic" aria-hidden="true"><use href="#i-plane"></use></svg>Отпуск без сохранения заработной платы</span></td><td class="num">28–30 декабря 2026</td><td class="ta-r num"><b>3</b></td><td><span class="st st-warn"><i></i>На согласовании</span></td><td class="num">18 декабря</td><td><span class="cell-who"><span class="av av-24">БА</span><span>Белова А.</span></span></td><td class="ta-c"><button type="button" class="btn-icon btn-xs" aria-label="Действия с заявлением"><svg class="ic" aria-hidden="true"><use href="#i-more-horizontal"></use></svg></button></td></tr>
+                  <tr data-type="dayoff" data-status="approved"><td><span class="cell-type"><svg class="ic" aria-hidden="true"><use href="#i-clock"></use></svg>Отгул</span></td><td class="num">4 декабря 2026</td><td class="ta-r num"><b>1</b></td><td><span class="st st-ok"><i></i>Согласовано</span></td><td class="num">2 декабря</td><td><span class="cell-who"><span class="av av-24">БА</span><span>Белова А.</span></span></td><td class="ta-c"><button type="button" class="btn-icon btn-xs" aria-label="Действия с заявлением"><svg class="ic" aria-hidden="true"><use href="#i-more-horizontal"></use></svg></button></td></tr>
+                  <tr data-type="annual" data-status="approved"><td><span class="cell-type"><svg class="ic" aria-hidden="true"><use href="#i-plane"></use></svg>Ежегодный оплачиваемый отпуск</span></td><td class="num">10–23 августа 2026</td><td class="ta-r num"><b>14</b></td><td><span class="st st-ok"><i></i>Согласовано</span></td><td class="num">18 июля</td><td><span class="cell-who"><span class="av av-24">БА</span><span>Белова А.</span></span></td><td class="ta-c"><button type="button" class="btn-icon btn-xs" aria-label="Действия с заявлением"><svg class="ic" aria-hidden="true"><use href="#i-more-horizontal"></use></svg></button></td></tr>
+                  <tr data-type="transfer" data-status="rejected"><td><span class="cell-type"><svg class="ic" aria-hidden="true"><use href="#i-repeat"></use></svg>Перенос отпуска</span></td><td class="num">с 28 июля на 10 августа 2026</td><td class="ta-r">—</td><td><span class="st st-danger"><i></i>Отклонено</span></td><td class="num">1 июля</td><td><span class="cell-who"><span class="av av-24">БА</span><span>Белова А.</span></span></td><td class="ta-c"><button type="button" class="btn-icon btn-xs" aria-label="Действия с заявлением"><svg class="ic" aria-hidden="true"><use href="#i-more-horizontal"></use></svg></button></td></tr>
+                  <tr data-type="annual" data-status="approved"><td><span class="cell-type"><svg class="ic" aria-hidden="true"><use href="#i-plane"></use></svg>Ежегодный оплачиваемый отпуск</span></td><td class="num">28 июля – 10 августа 2025</td><td class="ta-r num"><b>14</b></td><td><span class="st st-ok"><i></i>Согласовано</span></td><td class="num">20 июля 2025</td><td><span class="cell-who"><span class="av av-24">БА</span><span>Белова А.</span></span></td><td class="ta-c"><button type="button" class="btn-icon btn-xs" aria-label="Действия с заявлением"><svg class="ic" aria-hidden="true"><use href="#i-more-horizontal"></use></svg></button></td></tr>
+                </tbody>
+              </table>
+              <table class="tbl" data-body="approval" hidden>
+                <thead><tr><th>Работник</th><th>Тип</th><th>Период</th><th class="ta-r">Дней</th><th>Подано</th><th class="ta-c">Действия</th></tr></thead>
+                <tbody>
+                  <tr data-pending><td><span class="cell-who"><span class="av av-28" data-dept="dev">МО</span><div><b>Морозова Ольга</b><small>Ведущий специалист</small></div></span></td><td>Ежегодный оплачиваемый отпуск</td><td class="num">11–24 января</td><td class="ta-r num"><b>14</b></td><td class="num">15 декабря</td><td><span class="apr-act apr-end"><button type="button" class="btn btn-sm btn-primary" data-approve><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>Согласовать</button><button type="button" class="btn btn-sm btn-ghost btn-danger" data-reject>Отклонить</button></span></td></tr>
+                  <tr data-pending><td><span class="cell-who"><span class="av av-28" data-dept="devops">КА</span><div><b>Кузнецов Алексей</b><small>Системный администратор</small></div></span></td><td>Отгул</td><td class="num">29 декабря</td><td class="ta-r num"><b>1</b></td><td class="num">21 декабря</td><td><span class="apr-act apr-end"><button type="button" class="btn btn-sm btn-primary" data-approve><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>Согласовать</button><button type="button" class="btn btn-sm btn-ghost btn-danger" data-reject>Отклонить</button></span></td></tr>
+                  <tr data-pending><td><span class="cell-who"><span class="av av-28" data-dept="dev">ИИ</span><div><b>Иванов Иван</b><small>Senior Backend Developer</small></div></span></td><td>Учебный отпуск<span class="attach" style="margin-left:8px"><svg class="ic" aria-hidden="true"><use href="#i-paperclip"></use></svg>справка приложена</span></td><td class="num">18–30 января</td><td class="ta-r num"><b>13</b></td><td class="num">22 декабря</td><td><span class="apr-act apr-end"><button type="button" class="btn btn-sm btn-primary" data-approve><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>Согласовать</button><button type="button" class="btn btn-sm btn-ghost btn-danger" data-reject>Отклонить</button></span></td></tr>
+                  <tr data-pending><td><span class="cell-who"><span class="av av-28" data-dept="dev">ПП</span><div><b>Петров Пётр</b><small>Middle Frontend Developer</small></div></span></td><td>Отпуск без сохранения заработной платы</td><td class="num">25 декабря – 8 января</td><td class="ta-r num"><b>15</b></td><td class="num">19 декабря</td><td><span class="apr-act apr-end"><button type="button" class="btn btn-sm btn-primary" data-approve><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>Согласовать</button><button type="button" class="btn btn-sm btn-ghost btn-danger" data-reject>Отклонить</button></span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="empty" data-empty hidden>
+              <span class="ei"><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg></span>
+              <h3>Заявления не найдены</h3>
+              <p>Измените фильтры или очистите поиск</p>
+              <button type="button" class="link" data-reset-filters>Сбросить фильтры<svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+            </div>
+            <div class="tbl-f"><span>Показано <b class="num" data-count>5</b> заявлений</span><button type="button" class="link">Выгрузить в Excel<svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg></button></div>
+          </section>
+        </div>
+      </div>
+
+      <div data-screen-id="employees">
+        <div class="wrap">
+          <div class="page-head">
+            <div><h1>Работники</h1><p class="page-sub">128 человек в 14 отделах</p></div>
+            <div class="page-actions">
+              <button type="button" class="btn btn-secondary"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg>Экспорт</button>
+              <button type="button" class="btn btn-primary"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg>Добавить</button>
+            </div>
+          </div>
+          <section class="card" data-emp-view="list">
+            <div class="toolbar">
+              <label class="inp"><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg><input type="search" data-emp-search placeholder="Имя, должность или email" aria-label="Поиск работников"></label>
+              <div class="pop">
+                <button type="button" class="sel" data-pop="e-dept" aria-haspopup="listbox" aria-expanded="false"><span data-label>Отдел</span><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></button>
+                <div class="menu menu-l" id="e-dept" role="listbox" data-opt-group data-emp-filter="dept" style="min-width:220px">
+                  <button type="button" class="mi mo" role="option" aria-checked="true" data-val="all">Все отделы</button>
+                  <button type="button" class="mi mo" role="option" aria-checked="false" data-val="Отдел аналитики">Отдел аналитики</button>
+                  <button type="button" class="mi mo" role="option" aria-checked="false" data-val="HR отдел">HR отдел</button>
+                  <button type="button" class="mi mo" role="option" aria-checked="false" data-val="Отдел разработки">Отдел разработки</button>
+                  <button type="button" class="mi mo" role="option" aria-checked="false" data-val="Отдел DevOps">Отдел DevOps</button>
+                  <button type="button" class="mi mo" role="option" aria-checked="false" data-val="Отдел QA">Отдел QA</button>
+                  <button type="button" class="mi mo" role="option" aria-checked="false" data-val="Отдел дизайна">Отдел дизайна</button>
+                </div>
+              </div>
+              <div class="pop">
+                <button type="button" class="sel" data-pop="e-status" aria-haspopup="listbox" aria-expanded="false"><span data-label>Статус</span><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></button>
+                <div class="menu menu-l" id="e-status" role="listbox" data-opt-group data-emp-filter="status" style="min-width:220px">
+                  <button type="button" class="mi mo" role="option" aria-checked="true" data-val="all">Все статусы</button>
+                  <button type="button" class="mi mo" role="option" aria-checked="false" data-val="active">Активен</button>
+                  <button type="button" class="mi mo" role="option" aria-checked="false" data-val="away">В отпуске</button>
+                  <button type="button" class="mi mo" role="option" aria-checked="false" data-val="inactive">Неактивен</button>
+                </div>
+              </div>
+              <span class="spacer"></span>
+              <div class="seg" role="group" aria-label="Вид списка">
+                <button type="button" class="on" data-view="list" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-list"></use></svg>Список</button>
+                <button type="button" data-view="cards" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-layout-grid"></use></svg>Карточки</button>
+              </div>
+            </div>
+            <div class="tbl-wrap emp-table">
+              <table class="tbl" style="min-width:960px">
+                <thead><tr><th>Работник</th><th>Должность</th><th>Отдел</th><th>Email</th><th>Статус</th><th class="ta-c"><span class="vis0">Действия</span></th></tr></thead>
+                <tbody>
+                  <tr data-emp data-dept="Отдел аналитики" data-status="active"><td><span class="cell-who"><span class="av av-32" data-dept="analytics">БА</span><span><button type="button" class="lnk">Белова Анна Дмитриевна</button></span></span></td><td>Начальник отдела</td><td>Отдел аналитики</td><td class="muted">a.belova@crct.ru</td><td><span class="st st-ok"><i></i>Активен</span></td><td class="ta-c"><button type="button" class="btn-icon btn-xs" aria-label="Действия с работником"><svg class="ic" aria-hidden="true"><use href="#i-more-horizontal"></use></svg></button></td></tr>
+                  <tr data-emp data-dept="HR отдел" data-status="active"><td><span class="cell-who"><span class="av av-32" data-dept="hr">ЗА</span><span><button type="button" class="lnk">Зайцева Наталья Александровна</button></span></span></td><td>HR-менеджер</td><td>HR отдел</td><td class="muted">n.zaitseva@crct.ru</td><td><span class="st st-ok"><i></i>Активен</span></td><td class="ta-c"><button type="button" class="btn-icon btn-xs" aria-label="Действия с работником"><svg class="ic" aria-hidden="true"><use href="#i-more-horizontal"></use></svg></button></td></tr>
+                  <tr data-emp data-dept="Отдел разработки" data-status="active"><td><span class="cell-who"><span class="av av-32" data-dept="dev">ИИ</span><span><button type="button" class="lnk">Иванов Иван Иванович</button></span></span></td><td>Senior Backend Developer</td><td>Отдел разработки</td><td class="muted">i.ivanov@crct.ru</td><td><span class="st st-ok"><i></i>Активен</span></td><td class="ta-c"><button type="button" class="btn-icon btn-xs" aria-label="Действия с работником"><svg class="ic" aria-hidden="true"><use href="#i-more-horizontal"></use></svg></button></td></tr>
+                  <tr data-emp data-dept="Отдел DevOps" data-status="active"><td><span class="cell-who"><span class="av av-32" data-dept="devops">КИ</span><span><button type="button" class="lnk">Кузнецов Алексей Игоревич</button></span></span></td><td>Системный администратор</td><td>Отдел DevOps</td><td class="muted">a.kuznetsov@crct.ru</td><td><span class="st st-ok"><i></i>Активен</span></td><td class="ta-c"><button type="button" class="btn-icon btn-xs" aria-label="Действия с работником"><svg class="ic" aria-hidden="true"><use href="#i-more-horizontal"></use></svg></button></td></tr>
+                  <tr data-emp data-dept="Отдел разработки" data-status="away"><td><span class="cell-who"><span class="av av-32" data-dept="dev">МО</span><span><button type="button" class="lnk">Морозова Ольга Викторовна</button></span></span></td><td>Ведущий специалист</td><td>Отдел разработки</td><td class="muted">o.morozova@crct.ru</td><td><span class="st st-primary"><i></i>В отпуске до 26 декабря</span></td><td class="ta-c"><button type="button" class="btn-icon btn-xs" aria-label="Действия с работником"><svg class="ic" aria-hidden="true"><use href="#i-more-horizontal"></use></svg></button></td></tr>
+                  <tr data-emp data-dept="Отдел QA" data-status="away"><td><span class="cell-who"><span class="av av-32" data-dept="qa">НЕ</span><span><button type="button" class="lnk">Никитина Екатерина Андреевна</button></span></span></td><td>Инженер по тестированию</td><td>Отдел QA</td><td class="muted">e.nikitina@crct.ru</td><td><span class="st st-primary"><i></i>В отпуске до 25 декабря</span></td><td class="ta-c"><button type="button" class="btn-icon btn-xs" aria-label="Действия с работником"><svg class="ic" aria-hidden="true"><use href="#i-more-horizontal"></use></svg></button></td></tr>
+                  <tr data-emp data-dept="Отдел DevOps" data-status="active"><td><span class="cell-who"><span class="av av-32" data-dept="devops">ПО</span><span><button type="button" class="lnk">Павлов Артём Олегович</button></span></span></td><td>DevOps-инженер</td><td>Отдел DevOps</td><td class="muted">a.pavlov@crct.ru</td><td><span class="st st-ok"><i></i>Активен</span></td><td class="ta-c"><button type="button" class="btn-icon btn-xs" aria-label="Действия с работником"><svg class="ic" aria-hidden="true"><use href="#i-more-horizontal"></use></svg></button></td></tr>
+                  <tr data-emp data-dept="Отдел разработки" data-status="active"><td><span class="cell-who"><span class="av av-32" data-dept="dev">ПП</span><span><button type="button" class="lnk">Петров Пётр Петрович</button></span></span></td><td>Middle Frontend Developer</td><td>Отдел разработки</td><td class="muted">p.petrov@crct.ru</td><td><span class="st st-ok"><i></i>Активен</span></td><td class="ta-c"><button type="button" class="btn-icon btn-xs" aria-label="Действия с работником"><svg class="ic" aria-hidden="true"><use href="#i-more-horizontal"></use></svg></button></td></tr>
+                  <tr data-emp data-dept="Отдел дизайна" data-status="inactive"><td><span class="cell-who"><span class="av av-32" data-dept="design">СИ</span><span><button type="button" class="lnk">Соколов Илья Владимирович</button></span></span></td><td>Ведущий дизайнер</td><td>Отдел дизайна</td><td class="muted">i.sokolov@crct.ru</td><td><span class="st"><i></i>Неактивен</span></td><td class="ta-c"><button type="button" class="btn-icon btn-xs" aria-label="Действия с работником"><svg class="ic" aria-hidden="true"><use href="#i-more-horizontal"></use></svg></button></td></tr>
+                  <tr data-emp data-dept="Отдел разработки" data-status="active" class="me"><td><span class="cell-who"><span class="av av-32" data-dept="dev">ДВ</span><span class="cell-name"><button type="button" class="lnk" data-go="profile">Волков Дмитрий Сергеевич</button><span class="tag tag-me">Вы</span></span></span></td><td>Руководитель отдела ИТ</td><td>Отдел разработки</td><td class="muted">volkov@crct.ru</td><td><span class="st st-ok"><i></i>Активен</span></td><td class="ta-c"><button type="button" class="btn-icon btn-xs" aria-label="Действия с работником"><svg class="ic" aria-hidden="true"><use href="#i-more-horizontal"></use></svg></button></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="emp-cards">
+              <article class="ecard" data-emp data-dept="Отдел аналитики" data-status="active"><div class="ecard-top"><span class="av" data-dept="analytics">БА</span><div><b>Белова Анна Дмитриевна</b><small>Начальник отдела</small></div></div><span class="ecard-mail"><svg class="ic" aria-hidden="true"><use href="#i-mail"></use></svg>a.belova@crct.ru</span><div class="ecard-foot"><span class="tag">Отдел аналитики</span><span class="st st-ok"><i></i>Активен</span></div></article>
+              <article class="ecard" data-emp data-dept="HR отдел" data-status="active"><div class="ecard-top"><span class="av" data-dept="hr">ЗА</span><div><b>Зайцева Наталья Александровна</b><small>HR-менеджер</small></div></div><span class="ecard-mail"><svg class="ic" aria-hidden="true"><use href="#i-mail"></use></svg>n.zaitseva@crct.ru</span><div class="ecard-foot"><span class="tag">HR отдел</span><span class="st st-ok"><i></i>Активен</span></div></article>
+              <article class="ecard" data-emp data-dept="Отдел разработки" data-status="active"><div class="ecard-top"><span class="av" data-dept="dev">ИИ</span><div><b>Иванов Иван Иванович</b><small>Senior Backend Developer</small></div></div><span class="ecard-mail"><svg class="ic" aria-hidden="true"><use href="#i-mail"></use></svg>i.ivanov@crct.ru</span><div class="ecard-foot"><span class="tag">Отдел разработки</span><span class="st st-ok"><i></i>Активен</span></div></article>
+              <article class="ecard" data-emp data-dept="Отдел DevOps" data-status="active"><div class="ecard-top"><span class="av" data-dept="devops">КИ</span><div><b>Кузнецов Алексей Игоревич</b><small>Системный администратор</small></div></div><span class="ecard-mail"><svg class="ic" aria-hidden="true"><use href="#i-mail"></use></svg>a.kuznetsov@crct.ru</span><div class="ecard-foot"><span class="tag">Отдел DevOps</span><span class="st st-ok"><i></i>Активен</span></div></article>
+              <article class="ecard" data-emp data-dept="Отдел разработки" data-status="away"><div class="ecard-top"><span class="av" data-dept="dev">МО</span><div><b>Морозова Ольга Викторовна</b><small>Ведущий специалист</small></div></div><span class="ecard-mail"><svg class="ic" aria-hidden="true"><use href="#i-mail"></use></svg>o.morozova@crct.ru</span><div class="ecard-foot"><span class="tag">Отдел разработки</span><span class="st st-primary"><i></i>В отпуске до 26 декабря</span></div></article>
+              <article class="ecard" data-emp data-dept="Отдел QA" data-status="away"><div class="ecard-top"><span class="av" data-dept="qa">НЕ</span><div><b>Никитина Екатерина Андреевна</b><small>Инженер по тестированию</small></div></div><span class="ecard-mail"><svg class="ic" aria-hidden="true"><use href="#i-mail"></use></svg>e.nikitina@crct.ru</span><div class="ecard-foot"><span class="tag">Отдел QA</span><span class="st st-primary"><i></i>В отпуске до 25 декабря</span></div></article>
+              <article class="ecard" data-emp data-dept="Отдел DevOps" data-status="active"><div class="ecard-top"><span class="av" data-dept="devops">ПО</span><div><b>Павлов Артём Олегович</b><small>DevOps-инженер</small></div></div><span class="ecard-mail"><svg class="ic" aria-hidden="true"><use href="#i-mail"></use></svg>a.pavlov@crct.ru</span><div class="ecard-foot"><span class="tag">Отдел DevOps</span><span class="st st-ok"><i></i>Активен</span></div></article>
+              <article class="ecard" data-emp data-dept="Отдел разработки" data-status="active"><div class="ecard-top"><span class="av" data-dept="dev">ПП</span><div><b>Петров Пётр Петрович</b><small>Middle Frontend Developer</small></div></div><span class="ecard-mail"><svg class="ic" aria-hidden="true"><use href="#i-mail"></use></svg>p.petrov@crct.ru</span><div class="ecard-foot"><span class="tag">Отдел разработки</span><span class="st st-ok"><i></i>Активен</span></div></article>
+              <article class="ecard" data-emp data-dept="Отдел дизайна" data-status="inactive"><div class="ecard-top"><span class="av" data-dept="design">СИ</span><div><b>Соколов Илья Владимирович</b><small>Ведущий дизайнер</small></div></div><span class="ecard-mail"><svg class="ic" aria-hidden="true"><use href="#i-mail"></use></svg>i.sokolov@crct.ru</span><div class="ecard-foot"><span class="tag">Отдел дизайна</span><span class="st"><i></i>Неактивен</span></div></article>
+              <article class="ecard" data-emp data-dept="Отдел разработки" data-status="active"><div class="ecard-top"><span class="av" data-dept="dev">ДВ</span><div><b>Волков Дмитрий Сергеевич</b><small>Руководитель отдела ИТ</small></div><span class="tag tag-me">Вы</span></div><span class="ecard-mail"><svg class="ic" aria-hidden="true"><use href="#i-mail"></use></svg>volkov@crct.ru</span><div class="ecard-foot"><span class="tag">Отдел разработки</span><span class="st st-ok"><i></i>Активен</span></div></article>
+            </div>
+            <div class="tbl-f emp-pager"><span>Показано <b class="num" data-emp-count>10</b> из 128</span>
+              <nav class="pager" aria-label="Страницы"><button type="button" aria-label="Предыдущая страница"><svg class="ic" aria-hidden="true"><use href="#i-chevron-left"></use></svg></button><button type="button" class="cur" aria-current="page">1</button><button type="button">2</button><button type="button">3</button><span class="dots">…</span><button type="button">13</button><button type="button" aria-label="Следующая страница"><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button></nav>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div data-screen-id="profile">
+        <div class="wrap">
+          <nav class="bc" aria-label="Хлебные крошки"><button type="button" data-go="employees">Коллеги</button><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"></use></svg><button type="button" data-go="employees">Работники</button><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"></use></svg><span aria-current="page">Волков Дмитрий Сергеевич</span></nav>
+          <section class="card prof-head" aria-label="Профиль работника">
+            <span class="av av-80">ДВ</span>
+            <div class="ph-txt"><div class="ph-name"><h1>Волков Дмитрий Сергеевич</h1><span class="st st-ok"><i></i>Активен</span></div><p class="ph-role">Руководитель отдела ИТ · Отдел разработки</p></div>
+            <div class="page-actions"><button type="button" class="btn btn-secondary"><svg class="ic" aria-hidden="true"><use href="#i-pencil"></use></svg>Редактировать</button><button type="button" class="btn btn-primary"><svg class="ic" aria-hidden="true"><use href="#i-send"></use></svg>Написать</button></div>
+          </section>
+          <div class="prof-grid">
+            <div class="prof-col">
+              <section class="card" aria-labelledby="p-work"><div class="card-h"><h2 class="card-t" id="p-work">Работа</h2></div>
+                <dl class="dl">
+                  <div><dt>Организация</dt><dd>ЦРЦТ</dd></div>
+                  <div><dt>Должность</dt><dd>Руководитель отдела ИТ</dd></div>
+                  <div><dt>Отдел</dt><dd>Отдел разработки</dd></div>
+                  <div><dt>Дата найма</dt><dd class="num">12 марта 2019</dd></div>
+                  <div><dt>Стаж</dt><dd class="num">7 лет 9 месяцев</dd></div>
+                  <div><dt>Руководитель</dt><dd>Королёв Андрей Петрович<small>Директор</small></dd></div>
+                </dl>
+              </section>
+              <section class="card" aria-labelledby="p-zone"><div class="card-h"><h2 class="card-t" id="p-zone">Зона ответственности</h2><span class="tag">22 человека · 3 отдела</span></div>
+                <div class="zones">
+                  <div class="zone-r"><b>Отдел разработки</b><div class="bar"><span class="w100"></span></div><span class="zc"><b class="num">12</b> человек</span></div>
+                  <div class="zone-r"><b>Отдел QA</b><div class="bar"><span class="w50"></span></div><span class="zc"><b class="num">6</b> человек</span></div>
+                  <div class="zone-r"><b>Отдел DevOps</b><div class="bar"><span class="w33"></span></div><span class="zc"><b class="num">4</b> человека</span></div>
+                </div>
+                <div class="card-f"><span>Итого по зоне ответственности</span><b><span class="num">22</span> человека в трёх отделах</b></div>
+              </section>
+              <section class="card" aria-labelledby="p-vac"><div class="card-h"><h2 class="card-t" id="p-vac">Запланированные отпуска</h2><button type="button" class="link" data-go="vacation">Все заявления<svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div>
+                <div class="pv"><span class="pv-ic"><svg class="ic" aria-hidden="true"><use href="#i-plane"></use></svg></span><div class="pv-txt"><b>Отпуск без сохранения заработной платы</b><small class="num">28–30 декабря 2026 · 3 дня</small></div><span class="st st-warn"><i></i>На согласовании</span></div>
+                <div class="pv"><span class="pv-ic"><svg class="ic" aria-hidden="true"><use href="#i-plane"></use></svg></span><div class="pv-txt"><b>Ежегодный оплачиваемый отпуск</b><small class="num">10–23 августа 2026 · 14 дней</small></div><span class="st st-ok"><i></i>Согласовано</span></div>
+              </section>
+            </div>
+            <div class="prof-col">
+              <section class="card" aria-labelledby="p-personal"><div class="card-h"><h2 class="card-t" id="p-personal">Личная информация</h2></div>
+                <dl class="dl one"><div><dt>Дата рождения</dt><dd class="num">14 июля 1986</dd></div></dl>
+              </section>
+              <section class="card" aria-labelledby="p-contacts"><div class="card-h"><h2 class="card-t" id="p-contacts">Контакты</h2></div>
+                <dl class="dl one">
+                  <div><dt>Email</dt><dd><span class="dl-i"><svg class="ic" aria-hidden="true"><use href="#i-mail"></use></svg><span>volkov@crct.ru</span></span></dd></div>
+                  <div><dt>Телефон</dt><dd><span class="dl-i"><svg class="ic" aria-hidden="true"><use href="#i-phone"></use></svg><span class="num">+7 (900) 123-45-67</span></span></dd></div>
+                  <div><dt>Офис</dt><dd><span class="dl-i"><svg class="ic" aria-hidden="true"><use href="#i-map-pin"></use></svg><span>Москва, ул. Ленина, 1</span></span></dd></div>
+                  <div><dt>Кабинет</dt><dd><span class="dl-i"><svg class="ic" aria-hidden="true"><use href="#i-building-2"></use></svg><span class="num">214</span></span></dd></div>
+                </dl>
+              </section>
+              <section class="card" aria-labelledby="p-projects"><div class="card-h"><h2 class="card-t" id="p-projects">Проекты</h2></div>
+                <div class="prj"><span class="prj-main"><svg class="ic" aria-hidden="true"><use href="#i-folder-kanban"></use></svg><span><b>Кабинет работника 2.0</b><small>Руководитель проекта</small></span></span><span class="st st-ok"><i></i>Активный</span></div>
+                <div class="prj"><span class="prj-main"><svg class="ic" aria-hidden="true"><use href="#i-folder-kanban"></use></svg><span><b>Мобильное приложение</b><small>Участник</small></span></span><span class="st st-ok"><i></i>Активный</span></div>
+                <div class="prj"><span class="prj-main"><svg class="ic" aria-hidden="true"><use href="#i-folder-kanban"></use></svg><span><b>Интранет-портал</b><small>Руководитель проекта</small></span></span><span class="st st-ok"><i></i>Активный</span></div>
+                <div class="prj"><span class="prj-main"><svg class="ic" aria-hidden="true"><use href="#i-folder-kanban"></use></svg><span><b>Миграция в облако</b><small>Участник</small></span></span><span class="st"><i></i>Завершён</span></div>
+                <div class="prj"><span class="prj-main"><svg class="ic" aria-hidden="true"><use href="#i-folder-kanban"></use></svg><span><b>Портал поставщиков</b><small>Руководитель проекта</small></span></span><span class="st st-warn"><i></i>Приостановлен</span></div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="pal" data-palette role="dialog" aria-modal="true" aria-label="Поиск и переходы">
+  <div class="pal-box">
+    <div class="pal-in"><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg><input type="text" placeholder="Раздел, работник или документ" aria-label="Поиск по кабинету"><span class="kbd">Esc</span></div>
+    <div class="pal-list" role="listbox" data-palette-list></div>
+    <div class="pal-f"><span><span class="kbd">↑</span><span class="kbd">↓</span>выбор</span><span><span class="kbd">Enter</span>открыть</span><span><span class="kbd">Esc</span>закрыть</span></div>
+  </div>
+</div>
+
+<div class="px-bar" role="toolbar" aria-label="Управление прототипом">
+  <span class="px-title">02 · ЦРЦТ 2.0</span>
+  <button type="button" class="px-btn" data-go="login">Вход</button>
+  <button type="button" class="px-btn" data-go="dashboard">Дашборд</button>
+  <button type="button" class="px-btn" data-go="vacation">Отпуск</button>
+  <button type="button" class="px-btn" data-go="employees">Работники</button>
+  <button type="button" class="px-btn" data-go="profile">Профиль</button>
+  <span class="px-sep"></span>
+  <button type="button" class="px-btn" data-mode="light">Светлая</button>
+  <button type="button" class="px-btn" data-mode="dark">Тёмная</button>
+</div>
+
+<script>
+(() => {
+  const root = document.documentElement
+  const SCREENS = ['login', 'dashboard', 'vacation', 'employees', 'profile']
+  const params = new URLSearchParams(location.search)
+  const param = (key, allowed) => (allowed.includes(params.get(key)) ? params.get(key) : null)
+  const apply = (patch) => {
+    const next = { screen: root.dataset.screen, theme: root.dataset.theme, ...patch }
+    root.dataset.screen = next.screen
+    root.dataset.theme = next.theme
+    const url = new URL(location.href)
+    url.search = new URLSearchParams(next).toString()
+    try { history.replaceState(null, '', url) } catch {}
+    root.dispatchEvent(new CustomEvent('proto:change', { detail: next }))
+  }
+  apply({ screen: param('screen', SCREENS), theme: param('theme', ['light', 'dark']) })
+  document.addEventListener('click', (event) => {
+    const go = event.target.closest('[data-go]')
+    const mode = event.target.closest('[data-mode]')
+    if (go) apply({ screen: go.dataset.go })
+    if (mode) apply({ theme: mode.dataset.mode })
+  })
+})()
+
+;(() => {
+  const root = document.documentElement
+  const SCREENS = ['login', 'dashboard', 'vacation', 'employees', 'profile']
+  const $ = (sel, ctx) => Array.from((ctx || document).querySelectorAll(sel))
+
+  const normalize = () => {
+    const screen = SCREENS.includes(root.dataset.screen) ? root.dataset.screen : 'dashboard'
+    const theme = root.dataset.theme === 'dark' ? 'dark' : 'light'
+    if (screen === root.dataset.screen && theme === root.dataset.theme) return
+    root.dataset.screen = screen
+    root.dataset.theme = theme
+    try {
+      const url = new URL(location.href)
+      url.search = new URLSearchParams({ screen, theme }).toString()
+      history.replaceState(null, '', url)
+    } catch {}
+  }
+  normalize()
+
+  let hoverTimer = 0
+  let activeZone = null
+  let pinned = false
+  const zones = $('.zone')
+
+  const place = (zone) => {
+    const fly = zone.querySelector('.fly')
+    if (!fly) return
+    const btn = zone.querySelector('.rail-btn')
+    const prefer = zone.dataset.top ? Number(zone.dataset.top) : btn.offsetTop - 8
+    const limit = window.innerHeight - fly.offsetHeight - 12
+    fly.style.top = Math.max(60, Math.min(prefer, limit)) + 'px'
+  }
+  const open = (zone, pin) => {
+    window.clearTimeout(hoverTimer)
+    if (activeZone && activeZone !== zone) close(activeZone)
+    activeZone = zone
+    pinned = !!pin
+    zone.setAttribute('data-open', '')
+    zone.querySelector('.rail-btn').setAttribute('aria-expanded', 'true')
+    place(zone)
+  }
+  const close = (zone) => {
+    zone = zone || activeZone
+    if (!zone) return
+    zone.removeAttribute('data-open')
+    zone.querySelector('.rail-btn').setAttribute('aria-expanded', 'false')
+    if (zone === activeZone) { activeZone = null; pinned = false }
+  }
+  const closeZones = () => {
+    window.clearTimeout(hoverTimer)
+    zones.forEach((zone) => close(zone))
+  }
+
+  zones.forEach((zone) => {
+    const btn = zone.querySelector('.rail-btn')
+    if (!zone.querySelector('.fly')) {
+      btn.addEventListener('click', closeZones)
+      return
+    }
+    zone.addEventListener('mouseenter', () => {
+      window.clearTimeout(hoverTimer)
+      hoverTimer = window.setTimeout(() => { if (!pinned || activeZone !== zone) open(zone, false) }, 60)
+    })
+    zone.addEventListener('mouseleave', () => {
+      window.clearTimeout(hoverTimer)
+      hoverTimer = window.setTimeout(() => { if (!pinned && !zone.contains(document.activeElement)) close(zone) }, 160)
+    })
+    btn.addEventListener('focus', () => open(zone, false))
+    btn.addEventListener('click', () => { if (activeZone === zone && pinned) close(zone); else open(zone, true) })
+    zone.addEventListener('focusout', () => {
+      window.setTimeout(() => { if (!pinned && !zone.contains(document.activeElement)) close(zone) }, 0)
+    })
+    zone.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') { event.preventDefault(); close(zone); btn.focus() }
+    })
+  })
+
+  const railBtns = $('.rail-mid .rail-btn')
+  railBtns.forEach((btn, index) => btn.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    event.preventDefault()
+    const step = event.key === 'ArrowDown' ? 1 : railBtns.length - 1
+    closeZones()
+    railBtns[(index + step) % railBtns.length].focus()
+  }))
+
+  window.__protoOpenNav = (on) => {
+    const zone = zones.find((item) => item.dataset.zone === 'manage')
+    if (!zone) return
+    if (on) open(zone, true); else close(zone)
+  }
+
+  window.addEventListener('resize', () => { if (activeZone) place(activeZone) })
+
+  const pops = $('[data-pop]')
+  const closePops = (keep) => pops.forEach((btn) => {
+    if (btn === keep) return
+    const panel = document.getElementById(btn.dataset.pop)
+    if (panel) panel.removeAttribute('data-open')
+    btn.setAttribute('aria-expanded', 'false')
+  })
+  pops.forEach((btn) => btn.addEventListener('click', (event) => {
+    event.stopPropagation()
+    const panel = document.getElementById(btn.dataset.pop)
+    if (!panel) return
+    const willOpen = !panel.hasAttribute('data-open')
+    closePops()
+    if (willOpen) { panel.setAttribute('data-open', ''); btn.setAttribute('aria-expanded', 'true') }
+  }))
+
+  document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : null
+    if (!target) return
+    if (activeZone && !target.closest('.zone')) closeZones()
+    if (target.closest('.menu .mi') && !target.closest('[data-val]')) closePops()
+    if (root.dataset.drawer === 'open' && !target.closest('.rail-col')) root.dataset.drawer = ''
+  })
+  root.addEventListener('proto:change', () => { closeZones(); closePops(); closePalette(); root.dataset.drawer = '' })
+
+  $('[data-pending]').forEach((row) => {
+    const act = row.querySelector('.apr-act')
+    if (!act) return
+    act.addEventListener('click', (event) => {
+      const ok = event.target.closest('[data-approve]')
+      const no = event.target.closest('[data-reject]')
+      if (!ok && !no) return
+      act.innerHTML = ok ? '<span class="st st-ok"><i></i>Согласовано</span>' : '<span class="st st-danger"><i></i>Отклонено</span>'
+      act.style.justifyContent = 'flex-end'
+      $('[data-pending-count]').forEach((node) => {
+        const value = Math.max(0, Number(node.textContent) - 1)
+        node.textContent = String(value)
+        node.hidden = value === 0
+      })
+    })
+  })
+
+  $('.fly .nv, .fly .nv-c, .fly .sub button').forEach((item) => item.addEventListener('click', () => closeZones()))
+
+  const setTab = (name) => {
+    const tab = $('.tab[data-tab]').find((item) => item.dataset.tab === name)
+    if (tab) tab.click()
+  }
+  document.addEventListener('click', (event) => {
+    const target = event.target.closest('[data-tab-go]')
+    if (target) setTab(target.dataset.tabGo)
+    if (event.target.closest('[data-dismiss]')) {
+      const box = target.closest('.notice')
+      if (box) box.hidden = true
+    }
+  })
+
+  const vac = $('[data-vac-table]')[0]
+  const vacMain = $('[data-vac-table] [data-body="main"]')[0]
+  const vacApproval = $('[data-vac-table] [data-body="approval"]')[0]
+  const vacEmpty = $('[data-empty]')[0]
+  const vacTitle = $('[data-vac-title]')[0]
+  const vacCounts = $('[data-count]')
+  const vacSearch = $('[data-vac-table] input')[0]
+  const applyVacation = () => {
+    if (!vac) return
+    const tab = vac.dataset.tab
+    const type = tab === 'dayoff' ? 'dayoff' : vac.querySelector('[data-f="type"]').dataset.value
+    const status = vac.querySelector('[data-f="status"]').dataset.value
+    const query = (vacSearch.value || '').trim().toLowerCase()
+    const approval = tab === 'approval'
+    vacMain.hidden = approval
+    vacApproval.hidden = !approval
+    let shown = 0
+    if (!approval) {
+      $('tbody tr', vacMain).forEach((row) => {
+        const visible = (type === 'all' || row.dataset.type === type) && (status === 'all' || row.dataset.status === status) && (!query || row.textContent.toLowerCase().includes(query))
+        row.hidden = !visible
+        if (visible) shown += 1
+      })
+    } else {
+      shown = $('tbody tr', vacApproval).filter((row) => !row.hidden).length
+    }
+    vacTitle.textContent = approval ? 'Заявления подчинённых' : 'Мои заявления'
+    vacCounts.forEach((node) => { node.textContent = String(shown) })
+    vacEmpty.hidden = shown > 0
+    const wrapper = vacMain.closest('.tbl-wrap')
+    wrapper.hidden = shown === 0
+  }
+  $('.tab[data-tab]').forEach((tab) => tab.addEventListener('click', () => {
+    $('.tab[data-tab]').forEach((item) => {
+      const on = item === tab
+      item.classList.toggle('on', on)
+      item.setAttribute('aria-selected', String(on))
+    })
+    vac.dataset.tab = tab.dataset.tab
+    applyVacation()
+  }))
+  const resetFilters = () => {
+    if (!vac) return
+    vacSearch.value = ''
+    ;['type', 'status', 'period'].forEach((key) => {
+      const btn = vac.querySelector('[data-f="' + key + '"]')
+      const first = btn.parentNode.querySelector('[data-val]')
+      if (first) first.click()
+    })
+  }
+  $('[data-opt-group]').forEach((panel) => {
+    panel.addEventListener('click', (event) => {
+      const opt = event.target.closest('[data-val]')
+      if (!opt) return
+      event.stopPropagation()
+      $('[data-val]', panel).forEach((item) => item.setAttribute('aria-checked', String(item === opt)))
+      const btn = $('[data-pop="' + panel.id + '"]')[0]
+      btn.querySelector('[data-label]').textContent = opt.textContent.trim()
+      btn.dataset.value = opt.dataset.val
+      closePops()
+      if (panel.hasAttribute('data-emp-filter')) applyEmployees(); else applyVacation()
+    })
+  })
+  $('[data-reset-filters]').forEach((btn) => btn.addEventListener('click', (event) => { event.stopPropagation(); resetFilters() }))
+  vacSearch.addEventListener('input', applyVacation)
+  applyVacation()
+
+  const empView = $('[data-emp-view]')[0]
+  const empRows = $('[data-emp]')
+  const empCount = $('[data-emp-count]')[0]
+  const empSearch = $('[data-emp-search]')[0]
+  const applyEmployees = () => {
+    const query = (empSearch.value || '').trim().toLowerCase()
+    const filters = {}
+    $('[data-emp-filter]').forEach((panel) => {
+      const btn = $('[data-pop="' + panel.id + '"]')[0]
+      if (!btn) return
+      filters[panel.dataset.empFilter] = btn.dataset.value || 'all'
+    })
+    let shown = 0
+    empRows.forEach((row) => {
+      const visible = (!query || row.textContent.toLowerCase().includes(query)) && Object.keys(filters).every((key) => filters[key] === 'all' || row.dataset[key] === filters[key])
+      row.hidden = !visible
+      if (visible && row.tagName === 'TR') shown += 1
+    })
+    empCount.textContent = String(shown)
+  }
+  $('[data-view]').forEach((btn) => btn.addEventListener('click', () => {
+    $('[data-view]').forEach((item) => {
+      const on = item === btn
+      item.classList.toggle('on', on)
+      item.setAttribute('aria-pressed', String(on))
+    })
+    empView.dataset.view = btn.dataset.view
+  }))
+  empSearch.addEventListener('input', applyEmployees)
+
+  const passInput = $('[data-login-pass]')[0]
+  const passBtn = $('[data-pass-toggle]')[0]
+  passBtn.addEventListener('click', () => {
+    const show = passInput.type === 'password'
+    passInput.type = show ? 'text' : 'password'
+    passBtn.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-' + (show ? 'eye-off' : 'eye') + '"></use></svg>'
+    passBtn.setAttribute('aria-label', show ? 'Скрыть пароль' : 'Показать пароль')
+  })
+  $('[data-login-form]').forEach((form) => form.addEventListener('submit', (event) => {
+    event.preventDefault()
+    root.dataset.screen = 'dashboard'
+    root.dispatchEvent(new CustomEvent('proto:change', { detail: { screen: 'dashboard', theme: root.dataset.theme } }))
+  }))
+
+  const drawerBtn = $('[data-drawer]')[0]
+  drawerBtn.addEventListener('click', (event) => {
+    event.stopPropagation()
+    root.dataset.drawer = root.dataset.drawer === 'open' ? '' : 'open'
+  })
+
+  const palette = $('[data-palette]')[0]
+  const paletteInput = palette.querySelector('input')
+  const paletteList = $('[data-palette-list]')[0]
+  const homeBtn = $('.rail-btn[data-zone="home"]')[0]
+  const entries = [{ name: 'Дашборд', zone: 'Главная', group: '', el: homeBtn, icon: homeBtn.querySelector('svg').outerHTML }]
+  $('.fly .nv, .fly .nv-c, .fly .sub button').forEach((el) => {
+    entries.push({
+      name: el.dataset.name,
+      zone: el.closest('.fly').dataset.zoneName,
+      group: el.closest('[data-group]') ? el.closest('[data-group]').dataset.group : '',
+      el,
+      icon: el.querySelector('svg') ? el.querySelector('svg').outerHTML : ''
+    })
+  })
+  let cursor = 0
+  let visible = []
+  const renderPalette = (query) => {
+    const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
+    visible = entries.filter((item) => terms.every((term) => (item.zone + ' ' + item.group + ' ' + item.name).toLowerCase().includes(term)))
+    let html = ''
+    let last = ''
+    visible.forEach((item, index) => {
+      if (item.zone !== last) { html += '<div class="pal-g">' + item.zone + '</div>'; last = item.zone }
+      const icon = item.icon || '<span class="ic"></span>'
+      html += '<button type="button" class="pal-i" role="option" aria-selected="' + (index === 0) + '" data-idx="' + index + '">' + icon + '<span>' + item.name + '</span><span class="pal-zone">' + (item.group || item.zone) + '</span></button>'
+    })
+    paletteList.innerHTML = html || '<div class="pal-empty">Ничего не найдено. Попробуйте другое слово</div>'
+    cursor = 0
+  }
+  const markCursor = () => {
+    $('.pal-i', paletteList).forEach((item) => item.setAttribute('aria-selected', String(Number(item.dataset.idx) === cursor)))
+    const current = paletteList.querySelector('[aria-selected="true"]')
+    if (current) current.scrollIntoView({ block: 'nearest' })
+  }
+  const openPalette = () => {
+    closeZones(); closePops()
+    paletteInput.value = ''
+    renderPalette('')
+    palette.setAttribute('data-open', '')
+    window.setTimeout(() => paletteInput.focus(), 0)
+  }
+  const closePalette = () => palette.removeAttribute('data-open')
+  $('[data-palette-open]').forEach((btn) => btn.addEventListener('click', openPalette))
+  palette.addEventListener('mousedown', (event) => { if (event.target === palette) closePalette() })
+  paletteInput.addEventListener('input', () => renderPalette(paletteInput.value.trim()))
+  paletteInput.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      if (!visible.length) return
+      cursor = (cursor + (event.key === 'ArrowDown' ? 1 : visible.length - 1)) % visible.length
+      markCursor()
+    }
+    if (event.key === 'Enter' && visible[cursor]) {
+      event.preventDefault()
+      const item = visible[cursor]
+      closePalette()
+      if (item.el.classList.contains('rail-btn') && item.el.dataset.go) { item.el.click(); return }
+      item.el.click()
+      const zone = item.el.closest('.zone')
+      if (zone) close(zone)
+    }
+  })
+  paletteList.addEventListener('click', (event) => {
+    const item = event.target.closest('[data-idx]')
+    if (!item) return
+    const entry = visible[Number(item.dataset.idx)]
+    closePalette()
+    if (entry) entry.el.click()
+  })
+  document.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault()
+      if (palette.hasAttribute('data-open')) closePalette(); else openPalette()
+    }
+    if (event.key === 'Escape') { closePalette(); closeZones(); closePops(); root.dataset.drawer = '' }
+  })
+})()
+</script>
+</body>
+</html>

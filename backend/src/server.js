@@ -22,7 +22,6 @@ import timesheetRoutes from './routes/timesheet.js'
 import calendarRoutes from './routes/calendar.js'
 import notificationsRoutes from './routes/notifications.js'
 import adminRoutes from './routes/admin.js'
-import assistantRoutes from './routes/assistant.js'
 import onlyofficeRoutes from './routes/onlyoffice.js'
 import appearanceRoutes from './routes/appearance.js'
 import versionRoutes from './routes/version.js'
@@ -154,7 +153,6 @@ app.use('/api/timesheet', timesheetRoutes)
 app.use('/api/calendar', calendarRoutes)
 app.use('/api/notifications', notificationsRoutes)
 app.use('/api/admin', adminRoutes)
-app.use('/api/assistant', assistantRoutes)
 app.use('/api/onlyoffice', onlyofficeRoutes)
 app.use('/api/appearance', appearanceRoutes)
 app.use('/api/version', versionRoutes)

@@ -11,7 +11,7 @@ import {
   LayoutDashboard, User, FileText, FolderKanban,
   LogOut, Menu, X, Users, Plane, Settings, Sun, Moon, Undo2,
   ChevronDown, Building2, ClipboardList,
-  Calendar, Bell, Crown, Bot, BarChart3, MessageCircle,
+  Calendar, Bell, Crown, BarChart3, MessageCircle,
   Send, UserPlus, Network, Briefcase,
   Key, ShieldCheck, Boxes, Settings2,
   Activity, Palette, BookMarked,
@@ -41,7 +41,6 @@ export interface NavItem {
 
 const getOnboardingNavigation = (): NavItem[] => [
   { name: 'Онбординг', href: '/onboarding', icon: ClipboardList, section: 'Основное' },
-  { name: 'Ассистент', href: '/assistant', icon: Bot, module: 'assistant', section: 'Основное' },
   { name: 'Чат', href: '/chat', icon: MessageCircle, module: 'chat', section: 'Основное' },
   { name: 'Работники', href: '/employees', icon: Users, section: 'Основное' },
   { name: 'Отделы', href: '/departments', icon: Building2, section: 'Основное' },
@@ -49,7 +48,6 @@ const getOnboardingNavigation = (): NavItem[] => [
 
 const getEmployeeNavigation = (userId?: string): NavItem[] => [
   { name: 'Дашборд', href: '/dashboard', icon: LayoutDashboard, section: 'Основное' },
-  { name: 'Ассистент', href: '/assistant', icon: Bot, module: 'assistant', section: 'Основное' },
   { name: 'Чат', href: '/chat', icon: MessageCircle, module: 'chat', section: 'Основное' },
   { name: 'Профиль', href: userId ? `/employees/${userId}` : '/profile', icon: User, section: 'Основное' },
   { name: 'Иерархия', href: '/my-hierarchy', icon: Network, section: 'Основное' },
@@ -67,7 +65,6 @@ const getEmployeeNavigation = (userId?: string): NavItem[] => [
 
 const getManagerNavigation = (userId?: string): NavItem[] => [
   { name: 'Дашборд', href: '/dashboard', icon: LayoutDashboard, section: 'Основное' },
-  { name: 'Ассистент', href: '/assistant', icon: Bot, module: 'assistant', section: 'Основное' },
   { name: 'Чат', href: '/chat', icon: MessageCircle, module: 'chat', section: 'Основное' },
   { name: 'Профиль', href: userId ? `/employees/${userId}` : '/profile', icon: User, section: 'Основное' },
   { name: 'Иерархия', href: '/my-hierarchy', icon: Network, section: 'Основное' },
@@ -103,7 +100,6 @@ const getHRSectionItems = (): NavItem[] => [
 
 const getHRNavigation = (userId?: string): NavItem[] => [
   { name: 'Дашборд', href: '/dashboard', icon: LayoutDashboard, section: 'Основное' },
-  { name: 'Ассистент', href: '/assistant', icon: Bot, module: 'assistant', section: 'Основное' },
   { name: 'Чат', href: '/chat', icon: MessageCircle, module: 'chat', section: 'Основное' },
   { name: 'Профиль', href: userId ? `/employees/${userId}` : '/profile', icon: User, section: 'Основное' },
   { name: 'Иерархия', href: '/my-hierarchy', icon: Network, section: 'Основное' },
@@ -171,7 +167,6 @@ const getAdminSettingsItems = (basePath: string, section: string, restrictToOrg:
 
 const getAdminNavigation = (userId?: string, isSuper?: boolean): NavItem[] => [
   { name: 'Дашборд', href: '/dashboard', icon: LayoutDashboard, section: 'Основное' },
-  { name: 'Ассистент', href: '/assistant', icon: Bot, module: 'assistant', section: 'Основное' },
   { name: 'Чат', href: '/chat', icon: MessageCircle, module: 'chat', section: 'Основное' },
   { name: 'Профиль', href: userId ? `/employees/${userId}` : '/profile', icon: User, section: 'Основное' },
   { name: 'Иерархия', href: '/my-hierarchy', icon: Network, section: 'Основное' },
